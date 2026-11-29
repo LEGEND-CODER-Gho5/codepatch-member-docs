@@ -1,8 +1,10 @@
 "use server";
 
 import {
+  canCreateMeeting,
   canJoinMeeting,
   canRunMeeting,
+  canUseMeetingDepartment,
   canSeeMeeting,
   cleanJoinUrl,
   MAX_AGENDA_ITEMS,
@@ -13,7 +15,7 @@ import {
   type PortalActor,
 } from "@/lib/portal";
 import type { Queryable } from "@/lib/server/db";
-import { getPortalLeadActor, getPortalMemberActor, getPortalActionActor, portalAudit, throttle } from "@/lib/server/portal";
+import { getPortalMemberActor, getPortalActionActor, portalAudit, throttle } from "@/lib/server/portal";
 import type { ActionResult } from "@/lib/types";
 import { ActionError, handleActionError, UNAUTHORIZED } from "./shared";
 import {
@@ -51,7 +53,7 @@ async function loadMeeting(tx: Queryable, actor: PortalActor, id: string): Promi
 }
 
 function mustRun(actor: PortalActor, meeting: MeetingRow) {
-  if (!canRunMeeting(actor, { hostId: meeting.host_id })) throw new ActionError("Only the host or a lead can do that.", "unauthorized");
+  if (!canRunMeeting(actor, { hostId: meeting.host_id })) throw new ActionError("Only the host or the President can do that.", "unauthorized");
 }
 
 /* --------------------------------- Scheduling --------------------------------- */
@@ -88,8 +90,9 @@ function parseMeeting(input: MeetingInput) {
   const description = longText(input?.description, 3000, "Description");
   const departmentId = optionalUuid(input?.departmentId, "department");
   const location = line(input?.location, 200, "Location");
-  const joinUrl = cleanJoinUrl(input?.joinUrl);
-  if (joinUrl === null) throw new ActionError("The call link must be a secure https:// web address (for example a Meet, Zoom, or Teams link).", "invalid");
+  // The built-in video room is automatic; an outside link is only kept for older meetings that already have one.
+  const joinUrl = input?.joinUrl === undefined ? undefined : cleanJoinUrl(input.joinUrl);
+  if (joinUrl === null) throw new ActionError("The call link must be a secure https:// web address.", "invalid");
   const startsAt = localDateTime(input?.startsAt, "Start time");
   const duration = Number(input?.durationMinutes ?? 60);
   if (!Number.isInteger(duration) || duration < 5 || duration > 720) throw new ActionError("Length must be between 5 and 720 minutes.", "invalid");
@@ -112,17 +115,19 @@ async function checkDepartment(tx: Queryable, departmentId: string | null) {
 
 export async function createMeetingAction(input: MeetingInput): Promise<ActionResult<{ meetingId: string }>> {
   try {
-    const actor = await getPortalLeadActor();
-    if (!actor) return UNAUTHORIZED;
+    const actor = await getPortalActionActor();
+    if (!actor || !canCreateMeeting(actor)) return UNAUTHORIZED;
     await throttle(actor, "meeting.create", 30, 3600);
     const data = parseMeeting(input);
+    if (!canUseMeetingDepartment(actor, data.departmentId)) throw new ActionError("You can only limit a meeting to your own department.", "unauthorized");
     const meetingId = await inPortalTransaction(async (tx) => {
       await checkDepartment(tx, data.departmentId);
-      const host = await resolveHost(tx, actor, data.hostId);
+      // Members always host their own meetings; only leads can name someone else.
+      const host = await resolveHost(tx, actor, actor.isLead ? data.hostId : null);
       const [row] = await tx.query<{ id: string }>(
         `INSERT INTO portal_meetings (title, kind, description, department_id, location, join_url, starts_at, duration_minutes, host_id, host_name, created_by_name)
          VALUES ($1, $2, $3, $4::uuid, $5, $6, ($7::timestamp AT TIME ZONE 'America/New_York'), $8, $9::uuid, $10, $11) RETURNING id`,
-        [data.title, data.kind, data.description, data.departmentId, data.location, data.joinUrl, data.startsAt, data.duration, host.id, host.name, actor.name],
+        [data.title, data.kind, data.description, data.departmentId, data.location, data.joinUrl ?? "", data.startsAt, data.duration, host.id, host.name, actor.name],
       );
       for (const [index, item] of data.agenda.entries()) {
         await tx.query("INSERT INTO portal_meeting_agenda (meeting_id, position, title, minutes) VALUES ($1, $2, $3, $4)", [row.id, index, item.title, item.minutes]);
@@ -153,14 +158,15 @@ export async function updateMeetingAction(input: MeetingInput & { meetingId: str
       const meeting = await loadMeeting(tx, actor, meetingId);
       mustRun(actor, meeting);
       if (meeting.status !== "scheduled") throw new ActionError("Only a meeting that hasn't started can be edited.", "conflict");
+      if (!canUseMeetingDepartment(actor, data.departmentId)) throw new ActionError("You can only limit a meeting to your own department.", "unauthorized");
       await checkDepartment(tx, data.departmentId);
-      const host = await resolveHost(tx, actor, data.hostId ?? meeting.host_id);
+      const host = await resolveHost(tx, actor, actor.isLead ? (data.hostId ?? meeting.host_id) : meeting.host_id);
       await tx.query(
         `UPDATE portal_meetings
-            SET title = $2, kind = $3, description = $4, department_id = $5::uuid, location = $6, join_url = $7,
+            SET title = $2, kind = $3, description = $4, department_id = $5::uuid, location = $6, join_url = coalesce($7::text, join_url),
                 starts_at = ($8::timestamp AT TIME ZONE 'America/New_York'), duration_minutes = $9, host_id = $10::uuid, host_name = $11, updated_at = now()
           WHERE id = $1`,
-        [meetingId, data.title, data.kind, data.description, data.departmentId, data.location, data.joinUrl, data.startsAt, data.duration, host.id, host.name],
+        [meetingId, data.title, data.kind, data.description, data.departmentId, data.location, data.joinUrl ?? null, data.startsAt, data.duration, host.id, host.name],
       );
       if (input.agenda !== undefined) {
         await tx.query("DELETE FROM portal_meeting_agenda WHERE meeting_id = $1", [meetingId]);
@@ -270,7 +276,7 @@ export async function startMeetingAction(input: { meetingId: string }): Promise<
       const invited = await tx.query<{ id: string }>(
         `SELECT m.id FROM members m
           WHERE m.status = 'active' AND ($1::uuid IS NULL OR m.id <> $1::uuid)
-            AND ($2::uuid IS NULL OR m.portal_role = 'lead' OR m.department_id = $2::uuid
+            AND ($2::uuid IS NULL OR m.portal_role = 'president' OR m.department_id = $2::uuid
                  OR EXISTS (SELECT 1 FROM member_departments md WHERE md.member_id = m.id AND md.department_id = $2::uuid))`,
         [actor.memberId, meeting.department_id ?? null],
       );
