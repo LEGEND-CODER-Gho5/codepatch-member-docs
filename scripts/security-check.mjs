@@ -24,6 +24,17 @@ const checks = [
   ["/admin/backups/full", "/login"],
   ["/admin/backups/saved?name=backups/20260101T000000Z-scheduled.json", "/login"],
   ["/admin/login", "/login"],
+  // The member portal: no session at all goes to the chapter sign-in.
+  ["/live", "/login"],
+  ["/live/tasks", "/login"],
+  ["/live/meetings", "/login"],
+  [`/live/meetings/${fakeId}`, "/login"],
+  ["/live/members", "/login"],
+  ["/live/hiring", "/login"],
+  [`/live/hiring/${fakeId}`, "/login"],
+  ["/live/announcements", "/login"],
+  ["/live/login", "/login"],
+  ["/admin/portal", "/login"],
 ];
 
 let failures = 0;
@@ -52,6 +63,20 @@ for (const cookie of ["cps_admin=forged-token", "cps_site=forged; cps_member=for
   console.log(`${ok ? "pass" : "FAIL"}  forged cookies (${cookie.split(";").length}) on /admin/backups/full -> ${status} ${target}`);
   if (!ok) failures++;
 }
+
+// Forged cookies never open the portal, and the chapter password alone (a site session) is not enough either.
+for (const cookie of ["cps_member=forged-token", "cps_site=forged; cps_member=forged; cps_admin=forged"]) {
+  const { status, location: target } = await location("/live/hiring", { cookie });
+  const ok = status >= 300 && status < 400 && new URL(target, base).pathname === "/login";
+  console.log(`${ok ? "pass" : "FAIL"}  forged cookies (${cookie.split(";").length}) on /live/hiring -> ${status} ${target}`);
+  if (!ok) failures++;
+}
+
+const portalPage = await fetch(`${base}/live`, { redirect: "manual" });
+const portalCache = portalPage.headers.get("cache-control") ?? "";
+console.log(`${portalCache.includes("no-store") ? "pass" : "FAIL"}  /live is never cached (cache-control: ${portalCache})`);
+if (!portalCache.includes("no-store")) failures++;
+await portalPage.body?.cancel();
 
 const crossSite = await fetch(`${base}/admin/backups/full`, { redirect: "manual", headers: { "sec-fetch-site": "cross-site" } });
 console.log(`${crossSite.status === 403 ? "pass" : "FAIL"}  /admin/backups/full started by another website -> ${crossSite.status}`);

@@ -549,6 +549,8 @@ export async function queryAuditLogs(filters: AuditFilters) {
     add((p) => `document_type = ${p}`, filters.document);
   } else if (filters.document === "member_account") {
     where.push(`entity_type = 'member'`);
+  } else if (filters.document === "portal") {
+    where.push(`entity_type LIKE 'portal\\_%'`);
   } else if (filters.document === "administration") {
     where.push(`entity_type IN ('settings', 'department', 'position', 'security', 'attendance', 'backup')`);
   }

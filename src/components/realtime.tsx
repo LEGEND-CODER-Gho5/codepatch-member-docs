@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { cn } from "@/lib/cn";
 
-export type RealtimeScope = "directory" | "member" | "admin";
+export type RealtimeScope = "directory" | "member" | "admin" | "portal";
 export type RealtimeChange = { scope: RealtimeScope; memberId: string | null };
 type RealtimeSignal = RealtimeChange | { revoked: true };
 type Listener = (signal: RealtimeSignal) => void;

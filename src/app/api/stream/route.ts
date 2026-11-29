@@ -12,12 +12,14 @@ const REAUTH_MS = 30_000;
 // resumes from Last-Event-ID), which keeps serverless function durations bounded.
 const LIFETIME_MS = 240_000;
 
-type EventRow = { id: number; scope: "directory" | "member" | "admin"; member_id: string | null };
+type EventRow = { id: number; scope: "directory" | "member" | "admin" | "portal"; member_id: string | null };
 
 function canSee(viewer: Viewer, row: EventRow) {
   if (viewer.admin) return true;
   if (row.scope === "directory") return viewer.siteAccess;
   if (row.scope === "member") return viewer.member !== null && row.member_id === viewer.member.id;
+  // Portal changes (tasks, meetings, ...) carry no content; only signed-in members may be told about them.
+  if (row.scope === "portal") return viewer.member !== null;
   return false;
 }
 

@@ -37,6 +37,20 @@ export const BACKUP_TABLES = [
   "meeting_attendance",
   "audit_logs",
   "notifications",
+  // The member portal (migration 10), parents before children.
+  "portal_announcements",
+  "portal_openings",
+  "portal_meetings",
+  "portal_meeting_agenda",
+  "portal_meeting_rsvps",
+  "portal_meeting_attendance",
+  "portal_meeting_hands",
+  "portal_meeting_polls",
+  "portal_meeting_votes",
+  "portal_tasks",
+  "portal_task_assignees",
+  "portal_referrals",
+  "portal_referral_events",
 ] as const;
 export type BackupTable = (typeof BACKUP_TABLES)[number];
 
@@ -47,7 +61,28 @@ export const TABLES_NOT_BACKED_UP = [
   "realtime_events",
   "schema_migrations",
   "maintenance_status",
+  "portal_rate_events",
 ] as const;
+
+/**
+ * The migration that added a backed-up table. A backup made before it has no
+ * rows for that table and is still valid: the table is read as empty.
+ */
+const TABLE_ADDED_IN: Partial<Record<BackupTable, number>> = {
+  portal_announcements: 10,
+  portal_openings: 10,
+  portal_meetings: 10,
+  portal_meeting_agenda: 10,
+  portal_meeting_rsvps: 10,
+  portal_meeting_attendance: 10,
+  portal_meeting_hands: 10,
+  portal_meeting_polls: 10,
+  portal_meeting_votes: 10,
+  portal_tasks: 10,
+  portal_task_assignees: 10,
+  portal_referrals: 10,
+  portal_referral_events: 10,
+};
 
 /** Sequences whose position is saved, so restored IDs (CPS-####, history entries) never repeat. */
 export const BACKUP_SEQUENCES = [
@@ -73,6 +108,19 @@ const ROW_ORDER: Record<BackupTable, string> = {
   meeting_attendance: "meeting_id, member_id",
   audit_logs: "id",
   notifications: "id",
+  portal_announcements: "id",
+  portal_openings: "id",
+  portal_meetings: "id",
+  portal_meeting_agenda: "id",
+  portal_meeting_rsvps: "meeting_id, member_id",
+  portal_meeting_attendance: "meeting_id, member_id",
+  portal_meeting_hands: "meeting_id, member_id",
+  portal_meeting_polls: "id",
+  portal_meeting_votes: "poll_id, member_id",
+  portal_tasks: "id",
+  portal_task_assignees: "task_id, member_id",
+  portal_referrals: "id",
+  portal_referral_events: "id",
 };
 
 export type BackupRow = Record<string, unknown>;
@@ -190,6 +238,11 @@ export function validateBackup(value: unknown, migrations: readonly BackupMigrat
   if (backup.migrations!.join(",") !== expected.join(",")) fail("its migration list does not match its schema version");
   if (!backup.tables || typeof backup.tables !== "object") fail("its tables are missing");
   for (const table of BACKUP_TABLES) {
+    if (backup.tables![table] === undefined && (TABLE_ADDED_IN[table] ?? 0) > Number(backup.schemaVersion)) {
+      // Made before this table existed: it is empty.
+      backup.tables![table] = [];
+      backup.counts = { ...backup.counts, [table]: 0 };
+    }
     const rows = backup.tables![table];
     if (!Array.isArray(rows)) fail(`the ${table} table is missing`);
     if (!rows!.every((row) => row && typeof row === "object" && !Array.isArray(row))) fail(`the ${table} table has invalid rows`);

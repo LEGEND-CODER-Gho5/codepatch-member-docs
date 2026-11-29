@@ -34,6 +34,7 @@ export const DOCUMENT_FILTER_OPTIONS = [
   { value: "volunteer_hours_record", label: "Volunteer Hours Record" },
   { value: "member_account", label: "Member accounts" },
   { value: "administration", label: "Administration & settings" },
+  { value: "portal", label: "Member portal" },
 ];
 
 export const ENTITY_LABELS: Record<string, string> = {
@@ -47,6 +48,12 @@ export const ENTITY_LABELS: Record<string, string> = {
   security: "Security",
   attendance: "Attendance",
   backup: "Backup",
+  portal_task: "Portal task",
+  portal_announcement: "Portal announcement",
+  portal_meeting: "Portal meeting",
+  portal_referral: "Referral",
+  portal_opening: "Open position",
+  portal_role: "Portal role",
 };
 
 const DOCUMENT_LABELS: Record<DocumentType, string> = {

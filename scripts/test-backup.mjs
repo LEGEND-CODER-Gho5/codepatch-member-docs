@@ -129,7 +129,11 @@ async function seed(db, { live = true } = {}) {
 async function snapshot(db) {
   const tables = {};
   for (const table of BACKUP_TABLES) {
-    const [row] = await db.query(`SELECT coalesce(json_agg(t), '[]'::json)::text AS rows FROM ${table} t`);
+    // A database from before a table existed has no rows for it.
+    const [present] = await db.query("SELECT to_regclass($1) IS NOT NULL AS present", [`public.${table}`]);
+    const [row] = present.present
+      ? await db.query(`SELECT coalesce(json_agg(t), '[]'::json)::text AS rows FROM ${table} t`)
+      : [{ rows: "[]" }];
     const rows = JSON.parse(row.rows);
     rows.sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
     tables[table] = rows;
@@ -144,8 +148,36 @@ async function snapshot(db) {
 
 /* ------------------------------- Round trip -------------------------------- */
 
+const PT = "00000000-0000-4000-8000-0000000000f1";
+const PM = "00000000-0000-4000-8000-0000000000f2";
+const PR = "00000000-0000-4000-8000-0000000000f3";
+const PL = "00000000-0000-4000-8000-0000000000f4";
+const PF = "00000000-0000-4000-8000-0000000000f5";
+async function seedPortal(db) {
+  await db.exec(`
+    UPDATE members SET portal_role = 'lead' WHERE id = '${M1}';
+    INSERT INTO portal_announcements (title, body, pinned, author_id, author_name) VALUES ('Welcome', 'Hello all', true, '${M1}', 'Ana');
+    INSERT INTO portal_openings (id, title, department_id, created_by_name) VALUES ('${PT}', 'Design lead', '${D1}', 'Ana');
+    INSERT INTO portal_meetings (id, title, starts_at, host_id, host_name, created_by_name, status, notes, notes_version)
+      VALUES ('${PM}', 'Kickoff', '2026-12-01 23:00:00+00', '${M1}', 'Ana', 'Ana', 'ended', 'Notes here', 2);
+    INSERT INTO portal_meeting_agenda (meeting_id, position, title, minutes) VALUES ('${PM}', 0, 'Intro', 5);
+    INSERT INTO portal_meeting_rsvps (meeting_id, member_id, response) VALUES ('${PM}', '${M2}', 'going');
+    INSERT INTO portal_meeting_attendance (meeting_id, member_id) VALUES ('${PM}', '${M2}');
+    INSERT INTO portal_meeting_polls (id, meeting_id, question, options, created_by_name) VALUES ('${PL}', '${PM}', 'Pizza?', '["Yes","No"]', 'Ana');
+    INSERT INTO portal_meeting_votes (poll_id, member_id, option_index) VALUES ('${PL}', '${M2}', 0);
+    INSERT INTO portal_tasks (id, title, meeting_id, created_by_name) VALUES ('${PR}', 'Book room', '${PM}', 'Ana');
+    INSERT INTO portal_task_assignees (task_id, member_id) VALUES ('${PR}', '${M2}');
+    INSERT INTO portal_referrals (id, referrer_id, referrer_name, opening_id, candidate_name, candidate_email, checklist)
+      VALUES ('${PF}', '${M2}', 'Ben', '${PT}', 'Casey', 'casey@example.com', '{"welcome": {"at": "2026-12-01T00:00:00Z", "by": "Ana"}}');
+    INSERT INTO portal_referral_events (referral_id, kind, actor_type, actor_name, body)
+      VALUES ('${PF}', 'created', 'member', 'Ben', 'Referred');
+    INSERT INTO portal_rate_events (actor_key, bucket) VALUES ('${M1}', 'test');
+  `);
+}
+
 const source = await openDatabase();
 await seed(source);
+await seedPortal(source);
 const backup = await createBackup(source, "test");
 // Exactly as it is stored: text, read back later.
 const stored = JSON.parse(JSON.stringify(backup));
@@ -161,6 +193,9 @@ await check("The backup records the schema version and every row", () => {
   assert.equal(backup.counts.members, 2);
   assert.equal(backup.counts.volunteer_hours, 3);
   assert.equal(backup.counts.audit_logs, 2);
+  assert.equal(backup.counts.portal_referrals, 1);
+  assert.equal(backup.counts.portal_meeting_votes, 1);
+  assert.equal(backup.tables.portal_rate_events, undefined, "the portal's rate-limit ledger is not backed up");
   assert.equal(backup.tables.sessions, undefined, "sessions are not backed up");
   assert.equal(backup.tables.login_attempts, undefined, "the sign-in ledger is not backed up");
 });
@@ -256,7 +291,7 @@ await check("A backup made before the latest migration restores and is then upgr
   for (const table of BACKUP_TABLES) {
     const keys = Object.keys(was[table][0] ?? {});
     const extra = Object.keys(now[table][0] ?? {}).filter((key) => !keys.includes(key));
-    assert.ok(now[table].every((row) => extra.every((key) => row[key] === null)), `${table}: new columns start empty`);
+    assert.ok(now[table].every((row) => extra.every((key) => row[key] === null || (key === "portal_role" && row[key] === "member"))), `${table}: new columns start empty (or at their default)`);
     const pick = (rows) => rows.map((row) => Object.fromEntries(keys.map((key) => [key, row[key]])));
     assert.deepEqual(pick(now[table]), pick(was[table]), `${table} differs`);
   }

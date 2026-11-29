@@ -122,7 +122,8 @@ export async function memberLoginAction(_previous: LoginState, formData: FormDat
 
   await sql("UPDATE member_credentials SET last_login_at = now() WHERE member_id = $1", [memberId]);
   await startSession("member", member.password_version, memberId);
-  redirect(`/members/${memberId}`);
+  // The member portal sign-in page sends portal=1; the destination is always one of these two fixed paths.
+  redirect(formData.get("portal") === "1" ? "/live" : `/members/${memberId}`);
 }
 
 /**

@@ -42,6 +42,21 @@ export const LATER_APP_TABLES = [
   "meetings", // migration 6
   "meeting_attendance", // migration 6
   "maintenance_status", // migration 8
+  // migration 10: the member portal at /live
+  "portal_announcements",
+  "portal_openings",
+  "portal_meetings",
+  "portal_meeting_agenda",
+  "portal_meeting_rsvps",
+  "portal_meeting_attendance",
+  "portal_meeting_hands",
+  "portal_meeting_polls",
+  "portal_meeting_votes",
+  "portal_tasks",
+  "portal_task_assignees",
+  "portal_referrals",
+  "portal_referral_events",
+  "portal_rate_events",
 ] as const;
 
 /** Every table this application creates, across all migrations. */
@@ -578,6 +593,250 @@ $$;
 ALTER TABLE member_documentation
   ADD COLUMN verified_at timestamptz,
   ADD COLUMN verified_by_name text;
+`,
+  },
+  {
+    version: 10,
+    name: "member_portal",
+    sql: /* sql */ `
+-- The member portal (/live): tasks, announcements, meetings (with live rooms),
+-- hiring openings, and member referrals. Members sign in with the same personal
+-- password as the documentation pages; portal_role is set only by the
+-- administrator (Admin → Member portal) and decides who may lead.
+ALTER TABLE members
+  ADD COLUMN portal_role text NOT NULL DEFAULT 'member' CHECK (portal_role IN ('member', 'lead'));
+
+-- Realtime events gain a 'portal' scope (visible to signed-in members and the administrator).
+DO $$
+DECLARE
+  existing text;
+BEGIN
+  FOR existing IN
+    SELECT conname FROM pg_constraint
+     WHERE conrelid = 'realtime_events'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%scope%'
+  LOOP
+    EXECUTE format('ALTER TABLE realtime_events DROP CONSTRAINT %I', existing);
+  END LOOP;
+END;
+$$;
+ALTER TABLE realtime_events
+  ADD CONSTRAINT realtime_events_scope_check CHECK (scope IN ('directory', 'member', 'admin', 'portal'));
+
+CREATE TABLE portal_announcements (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  title text NOT NULL CHECK (length(btrim(title)) BETWEEN 1 AND 160),
+  body text NOT NULL DEFAULT '' CHECK (length(body) <= 5000),
+  pinned boolean NOT NULL DEFAULT false,
+  author_id uuid REFERENCES members(id) ON DELETE SET NULL,
+  author_name text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX portal_announcements_recent_idx ON portal_announcements (pinned DESC, created_at DESC);
+
+CREATE TABLE portal_openings (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  title text NOT NULL CHECK (length(btrim(title)) BETWEEN 1 AND 160),
+  department_id uuid REFERENCES departments(id) ON DELETE SET NULL,
+  description text NOT NULL DEFAULT '' CHECK (length(description) <= 3000),
+  status text NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'closed')),
+  created_by_name text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  closed_at timestamptz
+);
+CREATE INDEX portal_openings_status_idx ON portal_openings (status, created_at DESC);
+
+CREATE TABLE portal_meetings (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  title text NOT NULL CHECK (length(btrim(title)) BETWEEN 1 AND 160),
+  kind text NOT NULL DEFAULT 'meeting' CHECK (kind IN ('meeting', 'event', 'workshop', 'social')),
+  description text NOT NULL DEFAULT '' CHECK (length(description) <= 3000),
+  department_id uuid REFERENCES departments(id) ON DELETE SET NULL,
+  location text NOT NULL DEFAULT '' CHECK (length(location) <= 200),
+  join_url text NOT NULL DEFAULT '' CHECK (length(join_url) <= 500),
+  starts_at timestamptz NOT NULL,
+  duration_minutes integer NOT NULL DEFAULT 60 CHECK (duration_minutes BETWEEN 5 AND 720),
+  status text NOT NULL DEFAULT 'scheduled' CHECK (status IN ('scheduled', 'live', 'ended', 'cancelled')),
+  host_id uuid REFERENCES members(id) ON DELETE SET NULL,
+  host_name text NOT NULL,
+  created_by_name text NOT NULL,
+  started_at timestamptz,
+  ended_at timestamptz,
+  current_agenda_id uuid,
+  agenda_started_at timestamptz,
+  notes text NOT NULL DEFAULT '' CHECK (length(notes) <= 50000),
+  notes_version integer NOT NULL DEFAULT 0,
+  notes_updated_by text,
+  summary text NOT NULL DEFAULT '' CHECK (length(summary) <= 5000),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX portal_meetings_starts_idx ON portal_meetings (starts_at DESC);
+CREATE INDEX portal_meetings_status_idx ON portal_meetings (status);
+
+CREATE TABLE portal_meeting_agenda (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  meeting_id uuid NOT NULL REFERENCES portal_meetings(id) ON DELETE CASCADE,
+  position integer NOT NULL DEFAULT 0,
+  title text NOT NULL CHECK (length(btrim(title)) BETWEEN 1 AND 200),
+  minutes integer NOT NULL DEFAULT 5 CHECK (minutes BETWEEN 1 AND 240),
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'current', 'done')),
+  started_at timestamptz,
+  done_at timestamptz
+);
+CREATE INDEX portal_meeting_agenda_meeting_idx ON portal_meeting_agenda (meeting_id, position);
+
+CREATE TABLE portal_meeting_rsvps (
+  meeting_id uuid NOT NULL REFERENCES portal_meetings(id) ON DELETE CASCADE,
+  member_id uuid NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+  response text NOT NULL CHECK (response IN ('going', 'maybe', 'no')),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (meeting_id, member_id)
+);
+CREATE INDEX portal_meeting_rsvps_member_idx ON portal_meeting_rsvps (member_id);
+
+CREATE TABLE portal_meeting_attendance (
+  meeting_id uuid NOT NULL REFERENCES portal_meetings(id) ON DELETE CASCADE,
+  member_id uuid NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+  joined_at timestamptz NOT NULL DEFAULT now(),
+  left_at timestamptz,
+  added_by_host boolean NOT NULL DEFAULT false,
+  PRIMARY KEY (meeting_id, member_id)
+);
+CREATE INDEX portal_meeting_attendance_member_idx ON portal_meeting_attendance (member_id);
+
+CREATE TABLE portal_meeting_hands (
+  meeting_id uuid NOT NULL REFERENCES portal_meetings(id) ON DELETE CASCADE,
+  member_id uuid NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+  topic text NOT NULL DEFAULT '' CHECK (length(topic) <= 140),
+  raised_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (meeting_id, member_id)
+);
+
+CREATE TABLE portal_meeting_polls (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  meeting_id uuid NOT NULL REFERENCES portal_meetings(id) ON DELETE CASCADE,
+  question text NOT NULL CHECK (length(btrim(question)) BETWEEN 1 AND 200),
+  options jsonb NOT NULL,
+  anonymous boolean NOT NULL DEFAULT true,
+  status text NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'closed')),
+  created_by_name text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX portal_meeting_polls_meeting_idx ON portal_meeting_polls (meeting_id, created_at);
+
+CREATE TABLE portal_meeting_votes (
+  poll_id uuid NOT NULL REFERENCES portal_meeting_polls(id) ON DELETE CASCADE,
+  member_id uuid NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+  option_index integer NOT NULL CHECK (option_index BETWEEN 0 AND 9),
+  voted_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (poll_id, member_id)
+);
+
+CREATE TABLE portal_tasks (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  title text NOT NULL CHECK (length(btrim(title)) BETWEEN 1 AND 200),
+  description text NOT NULL DEFAULT '' CHECK (length(description) <= 4000),
+  priority text NOT NULL DEFAULT 'normal' CHECK (priority IN ('low', 'normal', 'high')),
+  due_date date,
+  meeting_id uuid REFERENCES portal_meetings(id) ON DELETE SET NULL,
+  created_by_id uuid REFERENCES members(id) ON DELETE SET NULL,
+  created_by_name text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  archived_at timestamptz
+);
+CREATE INDEX portal_tasks_recent_idx ON portal_tasks (created_at DESC) WHERE archived_at IS NULL;
+CREATE INDEX portal_tasks_meeting_idx ON portal_tasks (meeting_id);
+
+CREATE TABLE portal_task_assignees (
+  task_id uuid NOT NULL REFERENCES portal_tasks(id) ON DELETE CASCADE,
+  member_id uuid NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+  status text NOT NULL DEFAULT 'todo' CHECK (status IN ('todo', 'in_progress', 'done')),
+  note text NOT NULL DEFAULT '' CHECK (length(note) <= 1000),
+  completed_at timestamptz,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (task_id, member_id)
+);
+CREATE INDEX portal_task_assignees_member_idx ON portal_task_assignees (member_id, status);
+
+CREATE TABLE portal_referrals (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  referrer_id uuid REFERENCES members(id) ON DELETE SET NULL,
+  referrer_name text NOT NULL,
+  opening_id uuid REFERENCES portal_openings(id) ON DELETE SET NULL,
+  candidate_name text NOT NULL CHECK (length(btrim(candidate_name)) BETWEEN 1 AND 120),
+  candidate_email text CHECK (candidate_email IS NULL OR length(candidate_email) <= 200),
+  interest_department_id uuid REFERENCES departments(id) ON DELETE SET NULL,
+  relationship text NOT NULL DEFAULT '' CHECK (length(relationship) <= 200),
+  reason text NOT NULL DEFAULT '' CHECK (length(reason) <= 2000),
+  stage text NOT NULL DEFAULT 'referred'
+    CHECK (stage IN ('referred', 'screening', 'interview', 'offer', 'hired', 'declined', 'withdrawn')),
+  assigned_to_id uuid REFERENCES members(id) ON DELETE SET NULL,
+  assigned_to_name text,
+  interview_at timestamptz,
+  checklist jsonb NOT NULL DEFAULT '{}'::jsonb,
+  version integer NOT NULL DEFAULT 1,
+  erased_at timestamptz,
+  stage_changed_at timestamptz NOT NULL DEFAULT now(),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX portal_referrals_stage_idx ON portal_referrals (stage, updated_at DESC);
+CREATE INDEX portal_referrals_referrer_idx ON portal_referrals (referrer_id);
+
+CREATE TABLE portal_referral_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  referral_id uuid NOT NULL REFERENCES portal_referrals(id) ON DELETE CASCADE,
+  kind text NOT NULL CHECK (kind IN ('created', 'stage', 'note', 'assigned', 'interview', 'checklist', 'erased')),
+  actor_type text NOT NULL,
+  actor_id text,
+  actor_name text NOT NULL,
+  from_stage text,
+  to_stage text,
+  body text NOT NULL DEFAULT '' CHECK (length(body) <= 3000),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX portal_referral_events_referral_idx ON portal_referral_events (referral_id, created_at);
+
+-- Per-person write throttle for portal actions (temporary; not part of backups).
+CREATE TABLE portal_rate_events (
+  actor_key text NOT NULL,
+  bucket text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX portal_rate_events_key_idx ON portal_rate_events (actor_key, bucket, created_at DESC);
+
+ALTER TABLE portal_announcements ENABLE ROW LEVEL SECURITY;
+ALTER TABLE portal_openings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE portal_meetings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE portal_meeting_agenda ENABLE ROW LEVEL SECURITY;
+ALTER TABLE portal_meeting_rsvps ENABLE ROW LEVEL SECURITY;
+ALTER TABLE portal_meeting_attendance ENABLE ROW LEVEL SECURITY;
+ALTER TABLE portal_meeting_hands ENABLE ROW LEVEL SECURITY;
+ALTER TABLE portal_meeting_polls ENABLE ROW LEVEL SECURITY;
+ALTER TABLE portal_meeting_votes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE portal_tasks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE portal_task_assignees ENABLE ROW LEVEL SECURITY;
+ALTER TABLE portal_referrals ENABLE ROW LEVEL SECURITY;
+ALTER TABLE portal_referral_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE portal_rate_events ENABLE ROW LEVEL SECURITY;
+
+-- As in migrations 2 and 6: Supabase's Data API roles get no access to the new tables.
+DO $$
+DECLARE
+  api_role text;
+BEGIN
+  FOREACH api_role IN ARRAY ARRAY['anon', 'authenticated', 'service_role'] LOOP
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = api_role) THEN
+      EXECUTE format(
+        'REVOKE ALL ON TABLE portal_announcements, portal_openings, portal_meetings, portal_meeting_agenda, portal_meeting_rsvps, portal_meeting_attendance, portal_meeting_hands, portal_meeting_polls, portal_meeting_votes, portal_tasks, portal_task_assignees, portal_referrals, portal_referral_events, portal_rate_events FROM %I',
+        api_role
+      );
+    END IF;
+  END LOOP;
+END;
+$$;
 `,
   },
 ];

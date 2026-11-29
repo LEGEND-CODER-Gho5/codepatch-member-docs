@@ -44,6 +44,44 @@ While signed in as administrator, choosing a member in the member directory open
 
 All three are verified on the server, stored only as scrypt hashes, and versioned so a change revokes existing sessions of that kind.
 
+## Member portal (`/live`)
+
+An internal members-only area inside this same application, for everything the chapter does day to day. It reuses the
+existing sign-in (no second login system, no token passing between sites): `/live` needs the chapter password with the
+policies accepted, **and** the member's own personal password (or the administrator session). The chapter password alone is
+not enough. Sessions, lockouts, idle timeouts, and revocation on password change or deactivation are exactly those of the
+documentation pages.
+
+**Roles.** Every member sees the portal. A **lead** also manages tasks, hiring, announcements, and meetings. Only the
+administrator decides who leads (**Admin → Member portal**); the role is read from the database on every request, so removing
+it takes effect immediately. The administrator has lead powers everywhere.
+
+| Area | Members | Leads / administrator |
+| --- | --- | --- |
+| Home | Their tasks, live and upcoming meetings, announcements, club stats, volunteer hours | Plus a "lead desk": new referrals, hires to onboard, overdue team tasks |
+| Tasks | See what they must do and have done; move their own tasks To do / In progress / Done | Assign tasks to people, a department, or everyone; edit, reassign, remove; see everyone's progress |
+| Members | Roster by position and department, who is online (signed in within 5 minutes), who is in a meeting | Plus members' email addresses |
+| Hiring | Refer someone; follow their own referrals (stage only); withdraw before an interview | Pipeline (Referred → Screening → Interview → Offer → Hired), internal notes, reviewer, interview time, new-hire onboarding checklist, openings, erase a candidate's details |
+| Meetings | RSVP; join the live room; raise a hand; vote; see notes, attendance, minutes | Schedule (department-only or everyone, video link, agenda); run the room: agenda timer, polls, shared notes, manual check-in, action items that become tasks, end with a summary |
+| News | Read announcements | Post, pin, delete |
+
+**Portal security, on top of the site's existing measures**
+
+- Every page under `/live` passes through one guard; every action re-derives the actor from the session and re-checks permission on the server. Client input never names who is acting.
+- The pure permission rules live in [`src/lib/portal.ts`](src/lib/portal.ts) and are tested by `npm run test:portal`.
+- A lead can never decide on a referral they made themselves (another lead or the administrator must); referrals are optimistic-locked, so a stale decision is refused.
+- Candidates are people outside the chapter, so only a name, an optional email, and a reason are kept; the email and notes are visible only to those working the referral, and a lead can erase them once a decision is made.
+- Department-only meetings do not exist for other departments (404, not "forbidden"); another person's referral is a 404 too.
+- Meeting links must be plain `https://` addresses (no credentials, `localhost`, raw IPs, or other schemes) and open with `rel="noopener noreferrer nofollow"`. All text is rendered as text, never as HTML.
+- Per-person write throttling kept in the database (so it holds across server instances), input length limits and allow-lists on every field, UUID checks on every id, parameterized SQL only.
+- Lead and administrator changes (tasks, announcements, meetings, referrals, openings, roles) are written to the append-only Edit History (filter **Member portal**); a hire also notifies the administrator to create the member's account.
+- `/live` is sent `Cache-Control: no-store`; all pages send `Cross-Origin-Resource-Policy: same-origin`; the live-update stream tells only signed-in members that "something changed" (no content), and they re-fetch through the authorized page.
+- Row Level Security is on for the 14 new tables with no policies, and Supabase's Data API roles are revoked, like every other table. The tables are in full backups (everything except the temporary rate-limit ledger).
+
+**Deploying this change.** It adds migration 10. As always for PostgreSQL: run `npm run db:migrate -- --env-file .env.supabase.local --confirm-target <project-ref>` **before** deploying. Backups made before this migration still restore; the portal tables start empty.
+
+**Not included.** There is no built-in video or audio: a meeting holds a link to your call (Meet, Zoom, Teams) and the portal runs everything around it. Portal meetings keep their own attendance and are not yet connected to the administrator's Attendance page and volunteer-hours records.
+
 ## Features
 
 - **Member directory** — department columns with live member and department counts (from the database), search, and real-time updates when members are added, moved, edited, deactivated, or deleted. A member can belong to several departments: one main department plus any number of other departments, and appears in each of those columns.
@@ -234,7 +272,49 @@ with app_names(name) as (
     ('contribution_entries_pkey'), ('volunteer_hours_pkey'), ('audit_logs_pkey'), ('notifications_pkey'),
     ('sessions_pkey'), ('sessions_token_hash_key'), ('login_attempts_pkey'), ('realtime_events_pkey'),
     ('schema_migrations_pkey'), ('member_departments_pkey'), ('meetings_pkey'), ('meeting_attendance_pkey'),
-    ('maintenance_status_pkey')
+    ('maintenance_status_pkey'),
+    ('portal_announcements'),
+    ('portal_openings'),
+    ('portal_meetings'),
+    ('portal_meeting_agenda'),
+    ('portal_meeting_rsvps'),
+    ('portal_meeting_attendance'),
+    ('portal_meeting_hands'),
+    ('portal_meeting_polls'),
+    ('portal_meeting_votes'),
+    ('portal_tasks'),
+    ('portal_task_assignees'),
+    ('portal_referrals'),
+    ('portal_referral_events'),
+    ('portal_rate_events'),
+    ('portal_announcements_recent_idx'),
+    ('portal_openings_status_idx'),
+    ('portal_meetings_starts_idx'),
+    ('portal_meetings_status_idx'),
+    ('portal_meeting_agenda_meeting_idx'),
+    ('portal_meeting_rsvps_member_idx'),
+    ('portal_meeting_attendance_member_idx'),
+    ('portal_meeting_polls_meeting_idx'),
+    ('portal_tasks_recent_idx'),
+    ('portal_tasks_meeting_idx'),
+    ('portal_task_assignees_member_idx'),
+    ('portal_referrals_stage_idx'),
+    ('portal_referrals_referrer_idx'),
+    ('portal_referral_events_referral_idx'),
+    ('portal_rate_events_key_idx'),
+    ('portal_announcements_pkey'),
+    ('portal_openings_pkey'),
+    ('portal_meetings_pkey'),
+    ('portal_meeting_agenda_pkey'),
+    ('portal_meeting_rsvps_pkey'),
+    ('portal_meeting_attendance_pkey'),
+    ('portal_meeting_hands_pkey'),
+    ('portal_meeting_polls_pkey'),
+    ('portal_meeting_votes_pkey'),
+    ('portal_tasks_pkey'),
+    ('portal_task_assignees_pkey'),
+    ('portal_referrals_pkey'),
+    ('portal_referral_events_pkey')
 ),
 taken as (
   select c.relname::text as name,
@@ -272,7 +352,7 @@ union all
 select 6, 'Name already used in schema public: ' || name, kind, 'STOP'
 from taken
 union all
-select 6, 'Names for 18 tables, 5 sequences, 46 indexes', 'all free', 'OK'
+select 6, 'Names for 32 tables, 5 sequences, 74 indexes', 'all free', 'OK'
 where not exists (select 1 from taken)
 union all
 select 7, 'Type name already used in schema public: ' || t.typname, 'type', 'STOP'
@@ -296,14 +376,14 @@ select 10, 'Tables already in schema public (left untouched)',
 order by step, item;
 ```
 
-Step 6 covers all 69 names the migrations create in `public`: 18 tables, 5 sequences, and 46 indexes, including the implicit
+Step 6 covers all 111 names the migrations create in `public`: 32 tables, 5 sequences, and 74 indexes, including the implicit
 primary-key and unique-constraint indexes. Most clashes would only make the migration fail and roll back, but PostgreSQL silently
 renames an automatically created sequence or index whose name is taken, and `CREATE TABLE IF NOT EXISTS` would silently reuse an
 existing `schema_migrations` table, so every clash is a STOP. Step 7 catches a standalone type (such as an enum) with one of those
 names, and step 8 the audit trigger function. Migration 3 replaces that function and creates no new names; migration 4 adds the
 `member_departments` table and its two indexes, migration 5 only adds columns, and migration 6 adds the `meetings` and
 `meeting_attendance` tables and their indexes, migration 7 adds columns and the `meetings_one_live_idx` index, migration 8 adds the `maintenance_status` table (all
-included above), and migration 9 only adds columns.
+included above), migration 9 only adds columns, and migration 10 adds the member portal's 14 tables and their indexes (included above) and a column on `members`.
 
 1. **Connection strings.** In the Supabase dashboard, open **Connect** and copy two Supavisor pooler URIs: the **session pooler**
    (port `5432`, for running migrations) and the **transaction pooler** (port `6543`, for the deployed app). The user name has the
@@ -329,7 +409,7 @@ included above), and migration 9 only adds columns.
    `db:status` prints the Target line (host, port, database, Supabase project ref, TLS mode) and `DATABASE_URL from:` (it must
    name your env file). Check both before migrating; `db:migrate` runs only when `--confirm-target` matches that project ref.
 
-5. In **Table Editor**, confirm the 18 tables exist and are empty (`schema_migrations` has one row per migration). The first app
+5. In **Table Editor**, confirm the 32 tables exist and are empty (`schema_migrations` has one row per migration). The first app
    start then creates the settings row from `INITIAL_*` and seeds departments and positions. No members are ever seeded.
 
 If verification fails, the error explains the cause (missing CA certificate, host-name mismatch, IPv6-only host, wrong password,
@@ -394,6 +474,7 @@ upgrades). Put it behind HTTPS.
 npm run typecheck        # TypeScript
 npm run lint             # ESLint (Next.js + React rules)
 npm run build            # production build
+npm run test:portal         # the member portal's permission rules: referrals, meetings, links, polls (no server, no database)
 npm run test:backup         # full backup → restore round trip, refusals, retention rule, and the .xlsx file format (in-memory PostgreSQL)
 npm run test:audit          # audit-log immutability and the 30-minute merge cap: the trigger and the app's merge logic (in-memory PostgreSQL)
 npm run test:notes          # Paste your notes: dates, hours, tables, and lists read from notes written many ways; nothing guessed

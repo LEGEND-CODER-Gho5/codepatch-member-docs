@@ -48,6 +48,7 @@ export function SiteHeader({
           My documentation
         </HeaderLink>
       )}
+      <HeaderLink href="/live">Member portal</HeaderLink>
       <HeaderLink href="/welcome">Policies</HeaderLink>
     </>
   );

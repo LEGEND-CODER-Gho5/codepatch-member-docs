@@ -2,7 +2,7 @@ import "server-only";
 import { EventEmitter } from "node:events";
 import type { Queryable } from "./db";
 
-export type RealtimeScope = "directory" | "member" | "admin";
+export type RealtimeScope = "directory" | "member" | "admin" | "portal";
 
 const store = globalThis as unknown as { __cpsRealtimeBus?: EventEmitter };
 
