@@ -3,7 +3,7 @@ import fs from "node:fs";
 import { attachDatabasePool } from "@vercel/functions/db-connections";
 import type { Pool, PoolClient } from "pg";
 import { explainDatabaseError, resolveDatabaseConfig, type PostgresDatabaseConfig } from "./db-config";
-import { applyMigrations, assertSchemaIsCurrent } from "./migrations";
+import { applyMigrations, assertSchemaIsCurrent, readAppliedVersions } from "./migrations";
 import { pokeRealtime } from "./realtime";
 
 export type Row = Record<string, unknown>;
@@ -62,10 +62,12 @@ const TYPE_PARSERS: Record<number, (value: string) => unknown> = {
  * - DATABASE_URL set → PostgreSQL (e.g. Supabase) with verified TLS by default.
  * - otherwise → the embedded PGlite database, except in production, where the
  *   app refuses to fall back silently (ALLOW_EMBEDDED_DATABASE=true opts in).
- * Pending migrations are applied automatically only to the embedded database in
- * development. For PostgreSQL (in any environment) and in production, the app
- * only checks that `npm run db:migrate` has been run; DATABASE_AUTO_MIGRATE=true
- * opts in to automatic migration.
+ * Pending migrations are applied automatically to the embedded database in
+ * development, and (see bootstrapIfEmpty below) the very first time any
+ * PostgreSQL database is opened with no schema at all. Beyond that first
+ * deploy, PostgreSQL only gets migrated automatically when
+ * DATABASE_AUTO_MIGRATE=true is set; otherwise the app checks that
+ * `npm run db:migrate` has been run and refuses to serve if it hasn't.
  */
 async function openDatabase(): Promise<Database> {
   const config = resolveDatabaseConfig(process.env, {
@@ -76,8 +78,14 @@ async function openDatabase(): Promise<Database> {
 
   const db = config.kind === "postgres" ? await openPostgres(config) : await openPglite(config.dataDir);
   try {
-    if (config.autoMigrate) await applyMigrations(db, { advisoryLock: db.kind === "postgres" });
-    else await assertSchemaIsCurrent(db);
+    if (config.autoMigrate) {
+      await applyMigrations(db, { advisoryLock: db.kind === "postgres" });
+    } else if (await bootstrapIfEmpty(db)) {
+      // First deploy against a brand-new database: nothing else has touched
+      // it, so there is no data to put at risk by creating the schema.
+    } else {
+      await assertSchemaIsCurrent(db);
+    }
     return db;
   } catch (error) {
     // Close before the next request retries, so the embedded database is never
@@ -85,6 +93,22 @@ async function openDatabase(): Promise<Database> {
     await db.close().catch(() => undefined);
     throw config.kind === "postgres" ? explainDatabaseError(error, config) : error;
   }
+}
+
+/**
+ * True, and the schema created, only the very first time this database is
+ * opened: `readAppliedVersions` returns null exactly when the
+ * `schema_migrations` table itself does not exist yet, which only happens
+ * before the first migration has ever run here. From then on that table
+ * exists (even with zero rows would be a corrupted, hand-edited database, not
+ * "empty"), so every later call sees a normal, already-initialized database
+ * and this returns false without touching anything.
+ */
+async function bootstrapIfEmpty(db: Database): Promise<boolean> {
+  const applied = await readAppliedVersions(db);
+  if (applied !== null) return false;
+  await applyMigrations(db, { advisoryLock: db.kind === "postgres" });
+  return true;
 }
 
 type PgliteLike = {
