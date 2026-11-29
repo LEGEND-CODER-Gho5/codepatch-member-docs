@@ -920,6 +920,25 @@ END;
 $$;
 `,
   },
+  {
+    version: 12,
+    name: "portal_president_and_interview_links",
+    sql: /* sql */ `
+-- Members and leads now have the same portal permissions. One member may be the
+-- President (highest portal permissions); "lead" stays valid only for old rows.
+ALTER TABLE members DROP CONSTRAINT IF EXISTS members_portal_role_check;
+ALTER TABLE members ADD CONSTRAINT members_portal_role_check CHECK (portal_role IN ('member', 'lead', 'president'));
+CREATE UNIQUE INDEX members_one_president_idx ON members ((true)) WHERE portal_role = 'president';
+
+-- Interviews run on the platform. A shareable guest link lets a candidate join
+-- without an account; the link itself is derived on the server from the version
+-- below, so revoking is just bumping the version and clearing the expiry.
+ALTER TABLE portal_referrals
+  ADD COLUMN interview_open boolean NOT NULL DEFAULT false,
+  ADD COLUMN guest_link_version integer NOT NULL DEFAULT 0,
+  ADD COLUMN guest_link_expires_at timestamptz;
+`,
+  },
 ];
 
 /* ------------------------------------------------------------------------- */

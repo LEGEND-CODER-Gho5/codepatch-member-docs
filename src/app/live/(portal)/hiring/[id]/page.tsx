@@ -5,7 +5,9 @@ import { notFound } from "next/navigation";
 import { ReferralWorkbench, stageTone, WithdrawButton } from "@/components/portal/hiring";
 import { Badge, KeyValue, PageHeader, Panel } from "@/components/ui/primitives";
 import { formatDateTimeShort } from "@/lib/format";
-import { STAGE_LABELS } from "@/lib/portal";
+import { InterviewPanel } from "@/components/portal/interview-ui";
+import { isInterviewStage, STAGE_LABELS } from "@/lib/portal";
+import { guestTokenFor, loadInterview } from "@/lib/server/interview";
 import { requirePortalPage } from "@/lib/server/portal";
 import { getReferral, listRoster } from "@/lib/server/portal-data";
 import { isUuid } from "@/lib/validation";
@@ -18,7 +20,8 @@ export default async function ReferralPage({ params }: { params: Promise<{ id: s
   const actor = await requirePortalPage();
   const referral = await getReferral(actor, id);
   if (!referral) notFound();
-  const leads = actor.isLead ? (await listRoster(actor)).filter((m) => m.role === "lead").map((m) => ({ id: m.id, name: m.fullName })) : [];
+  const leads = actor.isLead ? (await listRoster(actor)).map((m) => ({ id: m.id, name: m.fullName })) : [];
+  const interview = actor.memberId && isInterviewStage(referral.stage) ? await loadInterview(referral.id) : null;
   const isOwn = referral.referrerId !== null && referral.referrerId === actor.memberId;
 
   return (
@@ -55,6 +58,13 @@ export default async function ReferralPage({ params }: { params: Promise<{ id: s
           )}
         </Panel>
       </div>
+      {interview && (
+        <div className="mt-6">
+          <Panel title="Interview" description="Interviews happen here. Any member can join, and the candidate joins from a link with no account.">
+            <InterviewPanel referralId={referral.id} open={interview.open} path={interview.linkActive ? `/interview/${guestTokenFor(referral.id, interview.linkVersion)}` : null} />
+          </Panel>
+        </div>
+      )}
     </>
   );
 }

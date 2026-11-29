@@ -17,14 +17,14 @@ export default async function AdminPortalPage() {
     ["Upcoming meetings", stats.upcomingMeetings],
     ["Referrals in progress", stats.pipeline],
     ["Hired", stats.hired],
-    ["Leads", stats.leads],
+    ["President", stats.leads > 0 ? "Assigned" : "None"],
   ] as const;
   return (
     <>
       <PageHeader
         eyebrow="Administration"
         title="Member portal"
-        description="Members sign in to the portal at /live with their personal password. Leads manage tasks, hiring, announcements, and meetings; you decide who is a lead."
+        description="Members sign in to the portal at /live with their personal password. Members and leads share the same permissions; you decide who is the President, who has the highest portal permissions."
         actions={
           <>
             <ButtonLink href="/live" size="sm">Open the portal</ButtonLink>
@@ -40,7 +40,7 @@ export default async function AdminPortalPage() {
           </div>
         ))}
       </div>
-      <Panel title="Who leads" description="A lead's access starts and ends immediately. Every change is recorded in Edit History.">
+      <Panel title="Who is President" description="Only one member can be President; naming a new one replaces the old. Access starts and ends immediately. Every change is recorded in Edit History.">
         <RoleTable members={members} />
       </Panel>
       <p className="mt-4 text-[12.5px] text-zinc-500">

@@ -37,7 +37,9 @@ export const getPortalActor = cache(async (): Promise<PortalActor | null> => {
         memberId: viewer.member.id,
         name: row.full_name,
         role: row.portal_role,
-        isLead: row.portal_role === "lead" || viewer.admin,
+        // Members and leads have the same permissions; only the President is above them.
+        isLead: true,
+        isPresident: row.portal_role === "president",
         isAdmin: viewer.admin,
         departmentIds: departments.map((department) => department.id),
       };
@@ -51,6 +53,7 @@ export const getPortalActor = cache(async (): Promise<PortalActor | null> => {
       name: settings?.admin_display_name || "Administrator",
       role: "lead",
       isLead: true,
+      isPresident: false,
       isAdmin: true,
       departmentIds: [],
     };
@@ -84,6 +87,12 @@ export async function getPortalActionActor(): Promise<PortalActor | null> {
 export async function getPortalLeadActor(): Promise<PortalActor | null> {
   const actor = await getPortalActionActor();
   return actor?.isLead ? actor : null;
+}
+
+/** President-only actions (the administrator also passes). */
+export async function getPortalPresidentActor(): Promise<PortalActor | null> {
+  const actor = await getPortalActionActor();
+  return actor && (actor.isPresident || actor.isAdmin) ? actor : null;
 }
 
 /** Actions that act as a person (RSVP, join, vote, raise a hand) need a member, not the bare administrator. */

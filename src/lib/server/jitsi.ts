@@ -51,6 +51,11 @@ export function jitsiDomain(): string {
   return /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?$/.test(raw) ? raw : "meet.jit.si";
 }
 
+/** Keyed hash (hex) of a message under the room secret, for unguessable names and signed links. */
+export function hmacTag(message: string, length = 32): string {
+  return createHmac("sha256", roomSecret()).update(message).digest("hex").slice(0, length);
+}
+
 /** Unguessable, stable room name for one meeting. */
 export function roomNameFor(meetingId: string): string {
   const tag = createHmac("sha256", roomSecret()).update(`codepatch-room:${meetingId}`).digest("hex").slice(0, 28);

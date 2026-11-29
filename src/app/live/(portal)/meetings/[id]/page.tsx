@@ -20,7 +20,8 @@ export default async function MeetingPage({ params }: { params: Promise<{ id: st
   if (!meeting) notFound();
   const canRun = canRunMeeting(actor, { hostId: meeting.hostId });
   // The member list is only needed by whoever runs the meeting (check-in, action items, editing).
-  const [members, departments] = canRun ? await Promise.all([listMemberOptions(), listDepartmentOptions()]) : [[], []];
+  const [members, allDepartments] = canRun ? await Promise.all([listMemberOptions(), listDepartmentOptions()]) : [[], []];
+  const departments = actor.isLead ? allDepartments : allDepartments.filter((d) => actor.departmentIds.includes(d.id));
 
   return (
     <>
@@ -59,7 +60,7 @@ export default async function MeetingPage({ params }: { params: Promise<{ id: st
         }
       />
       {meeting.description && <p className="mb-6 max-w-3xl text-[14px] leading-relaxed whitespace-pre-wrap text-zinc-700">{meeting.description}</p>}
-      <MeetingRoom meeting={meeting} canRun={canRun} isMember={actor.memberId !== null} members={members} departments={departments} />
+      <MeetingRoom meeting={meeting} canRun={canRun} isLead={actor.isLead} isMember={actor.memberId !== null} members={members} departments={departments} />
     </>
   );
 }

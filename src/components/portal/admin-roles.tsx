@@ -14,7 +14,7 @@ export function RoleTable({ members }: { members: PortalAdminMember[] }) {
         <li key={m.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
           <div className="min-w-0">
             <p className="flex items-center gap-2 text-[13.5px] font-medium text-zinc-900">
-              {m.fullName} {m.role === "lead" && <Badge tone="brand">Lead</Badge>}
+              {m.fullName} {m.role === "president" && <Badge tone="brand">President</Badge>}
             </p>
             <p className="text-[12px] text-zinc-500">
               {m.positionName} · {m.departmentName} · <span className="font-mono">{m.code}</span>
@@ -22,11 +22,11 @@ export function RoleTable({ members }: { members: PortalAdminMember[] }) {
           </div>
           <Button
             size="xs"
-            variant={m.role === "lead" ? "danger-outline" : "secondary"}
+            variant={m.role === "president" ? "danger-outline" : "secondary"}
             disabled={pending}
-            onClick={() => run(() => setPortalRoleAction({ memberId: m.id, role: m.role === "lead" ? "member" : "lead" }), { success: m.role === "lead" ? "Lead role removed" : "Made a lead" })}
+            onClick={() => run(() => setPortalRoleAction({ memberId: m.id, role: m.role === "president" ? "member" : "president" }), { success: m.role === "president" ? "President role removed" : "Made President" })}
           >
-            {m.role === "lead" ? "Remove lead role" : "Make lead"}
+            {m.role === "president" ? "Remove President" : "Make President"}
           </Button>
         </li>
       ))}

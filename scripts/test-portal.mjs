@@ -4,7 +4,12 @@ import assert from "node:assert/strict";
 import {
   agendaRemainingSeconds,
   allowedStages,
+  canCreateMeeting,
   canJoinMeeting,
+  hasPresidentAccess,
+  isInterviewStage,
+  parseGuestToken,
+  canUseMeetingDepartment,
   canManageReferral,
   canRunMeeting,
   canSeeMeeting,
@@ -22,24 +27,28 @@ const test = (name, fn) => {
   console.log(`  ok  ${name}`);
 };
 
-const member = { type: "member", memberId: "m1", isLead: false, isAdmin: false, departmentIds: ["d1"] };
-const lead = { type: "member", memberId: "l1", isLead: true, isAdmin: false, departmentIds: ["d2"] };
-const admin = { type: "admin", memberId: null, isLead: true, isAdmin: true, departmentIds: [] };
+const member = { type: "member", memberId: "m1", isLead: true, isPresident: false, isAdmin: false, departmentIds: ["d1"] };
+const lead = { type: "member", memberId: "l1", isLead: true, isPresident: true, isAdmin: false, departmentIds: ["d2"] }; // the President
+const peer = { type: "member", memberId: "m2", isLead: true, isPresident: false, isAdmin: false, departmentIds: ["d2"] };
+const admin = { type: "admin", memberId: null, isLead: true, isPresident: false, isAdmin: true, departmentIds: [] };
 
-test("only leads and the administrator work referrals", () => {
-  assert.equal(canManageReferral(member, { referrerId: "x" }), false);
+test("every member works referrals together; a signed-out visitor cannot", () => {
+  assert.equal(canManageReferral(member, { referrerId: "x" }), true);
+  assert.equal(canManageReferral({ isLead: false, isAdmin: false, memberId: null }, { referrerId: "x" }), false);
   assert.equal(canManageReferral(lead, { referrerId: "x" }), true);
   assert.equal(canManageReferral(admin, { referrerId: "x" }), true);
 });
 
-test("a lead can never decide on their own referral; the administrator can", () => {
+test("nobody decides on their own referral; the administrator can", () => {
   assert.equal(canManageReferral(lead, { referrerId: "l1" }), false);
+  assert.equal(canManageReferral(member, { referrerId: "m1" }), false);
+  assert.equal(canManageReferral(member, { referrerId: "m2" }), true);
   assert.equal(canManageReferral(admin, { referrerId: "l1" }), true);
 });
 
-test("a referral is visible to its referrer and to leads, nobody else", () => {
+test("every member sees every referral (collaborative hiring); signed-out never", () => {
   assert.equal(canViewReferral(member, { referrerId: "m1" }), true);
-  assert.equal(canViewReferral(member, { referrerId: "m2" }), false);
+  assert.equal(canViewReferral(member, { referrerId: "m2" }), true);
   assert.equal(canViewReferral(lead, { referrerId: "m2" }), true);
   assert.equal(canViewReferral({ isLead: false, memberId: null }, { referrerId: null }), false);
 });
@@ -109,6 +118,41 @@ test("agenda timer counts down and goes negative", () => {
   assert.equal(agendaRemainingSeconds(0, 5, 0), 300);
   assert.equal(agendaRemainingSeconds(0, 5, 60_000), 240);
   assert.equal(agendaRemainingSeconds(0, 1, 90_000), -30);
+});
+
+test("any member can schedule a meeting, but only leads pick any department", () => {
+  assert.equal(canCreateMeeting(member), true);
+  assert.equal(canCreateMeeting(lead), true);
+  assert.equal(canCreateMeeting(admin), true);
+  assert.equal(canUseMeetingDepartment(member, null), true);
+  assert.equal(canUseMeetingDepartment(member, "d1"), true);
+  assert.equal(canUseMeetingDepartment(member, "d2"), false);
+  assert.equal(canUseMeetingDepartment(lead, "d2"), true);
+});
+
+test("members and leads are equal; only the President and administrator have president access", () => {
+  assert.equal(hasPresidentAccess(member), false);
+  assert.equal(hasPresidentAccess(peer), false);
+  assert.equal(hasPresidentAccess(lead), true);
+  assert.equal(hasPresidentAccess(admin), true);
+  assert.equal(canRunMeeting(peer, { hostId: "m1" }), false);
+  assert.equal(canRunMeeting(lead, { hostId: "m1" }), true);
+});
+
+test("interview rooms are for candidates still in the process", () => {
+  for (const stage of ["referred", "screening", "interview", "offer"]) assert.equal(isInterviewStage(stage), true, stage);
+  for (const stage of ["hired", "declined", "withdrawn"]) assert.equal(isInterviewStage(stage), false, stage);
+});
+
+test("guest links parse strictly", () => {
+  const id = "123e4567-e89b-12d3-a456-426614174000";
+  const tag = "a".repeat(32);
+  assert.deepEqual(parseGuestToken(`${id}.3.${tag}`), { id, version: 3, tag });
+  assert.equal(parseGuestToken(`${id}.0.${tag}`), null);
+  assert.equal(parseGuestToken(`${id}.3.${tag}x`), null);
+  assert.equal(parseGuestToken(`${id}.3`), null);
+  assert.equal(parseGuestToken("../../etc/passwd"), null);
+  assert.equal(parseGuestToken(null), null);
 });
 
 console.log(`\n${passed} portal rule checks passed.`);

@@ -25,7 +25,7 @@ function asJson<T>(value: unknown, fallback: T): T {
   if (value === null || value === undefined) return fallback;
   return (typeof value === "string" ? JSON.parse(value) : value) as T;
 }
-const departmentFilter = (actor: PortalActor) => ({ lead: actor.isLead, ids: [...actor.departmentIds] });
+const departmentFilter = (actor: PortalActor) => ({ lead: actor.isAdmin || actor.isPresident, ids: [...actor.departmentIds] });
 
 /* --------------------------------- Options --------------------------------- */
 
@@ -157,7 +157,7 @@ export type RosterMember = {
   positionName: string;
   departmentName: string;
   otherDepartmentNames: string[];
-  role: "member" | "lead";
+  role: "member" | "president";
   since: string | null;
   online: boolean;
   inMeeting: boolean;
@@ -192,7 +192,7 @@ export async function listRoster(actor: PortalActor): Promise<RosterMember[]> {
     positionName: String(row.position_name),
     departmentName: String(row.department_name),
     otherDepartmentNames: byMember.get(String(row.id)) ?? [],
-    role: row.portal_role === "lead" ? "lead" : "member",
+    role: row.portal_role === "president" ? "president" : "member",
     since: (row.start_date as string | null) ?? null,
     online: row.online === true,
     inMeeting: row.in_meeting === true,
@@ -309,7 +309,7 @@ export async function getMeeting(actor: PortalActor, id: string): Promise<Meetin
   if (!row) return null;
   const departmentId = (row.department_id as string | null) ?? null;
   // Department-only meetings are invisible (not just locked) to everyone else.
-  if (departmentId !== null && !actor.isLead && !actor.departmentIds.includes(departmentId)) return null;
+  if (departmentId !== null && !actor.isAdmin && !actor.isPresident && !actor.departmentIds.includes(departmentId)) return null;
 
   const [agenda, rsvps, attendance, hands, polls, votes, tasks] = await Promise.all([
     sql<Record<string, unknown>>(
@@ -639,13 +639,13 @@ export async function getDashboard(actor: PortalActor): Promise<DashboardData> {
 
 /* ----------------------------- Administrator view ---------------------------- */
 
-export type PortalAdminMember = { id: string; code: string; fullName: string; positionName: string; departmentName: string; role: "member" | "lead" };
+export type PortalAdminMember = { id: string; code: string; fullName: string; positionName: string; departmentName: string; role: "member" | "president" };
 
 export async function listPortalAdminMembers(): Promise<PortalAdminMember[]> {
   const rows = await sql<Record<string, unknown>>(
     `SELECT m.id, m.member_number, m.full_name, m.portal_role, p.name AS position_name, d.name AS department_name
        FROM members m JOIN positions p ON p.id = m.position_id JOIN departments d ON d.id = m.department_id
-      WHERE m.status = 'active' ORDER BY (m.portal_role = 'lead') DESC, lower(m.full_name)`,
+      WHERE m.status = 'active' ORDER BY (m.portal_role = 'president') DESC, lower(m.full_name)`,
   );
   return rows.map((row) => ({
     id: String(row.id),
@@ -653,7 +653,7 @@ export async function listPortalAdminMembers(): Promise<PortalAdminMember[]> {
     fullName: String(row.full_name),
     positionName: String(row.position_name),
     departmentName: String(row.department_name),
-    role: row.portal_role === "lead" ? "lead" : "member",
+    role: row.portal_role === "president" ? "president" : "member",
   }));
 }
 
@@ -665,7 +665,7 @@ export async function getPortalAdminStats() {
             (SELECT count(*)::int FROM portal_meetings WHERE status = 'scheduled' AND starts_at > now()) AS upcoming_meetings,
             (SELECT count(*)::int FROM portal_referrals WHERE stage IN ('referred', 'screening', 'interview', 'offer')) AS pipeline,
             (SELECT count(*)::int FROM portal_referrals WHERE stage = 'hired') AS hired,
-            (SELECT count(*)::int FROM members WHERE status = 'active' AND portal_role = 'lead') AS leads`,
+            (SELECT count(*)::int FROM members WHERE status = 'active' AND portal_role = 'president') AS leads`,
   );
   return {
     openTasks: row?.open_tasks ?? 0,

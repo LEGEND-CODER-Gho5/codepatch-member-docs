@@ -27,7 +27,7 @@ export default async function MembersPage() {
             <div className="min-w-0 flex-1">
               <p className="flex flex-wrap items-center gap-1.5 truncate text-[14px] font-semibold text-zinc-900">
                 {m.fullName}
-                {m.role === "lead" && <Badge tone="brand">Lead</Badge>}
+                {m.role === "president" && <Badge tone="brand">President</Badge>}
                 {m.inMeeting && (
                   <Badge tone="success">
                     <Radio className="size-3" /> In a meeting

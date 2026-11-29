@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ScheduleMeetingButton } from "@/components/portal/meeting-form";
 import { Badge, EmptyState, PageHeader, Panel } from "@/components/ui/primitives";
 import { formatDateTimeShort } from "@/lib/format";
-import { MEETING_KIND_LABELS, RSVP_LABELS } from "@/lib/portal";
+import { canCreateMeeting, MEETING_KIND_LABELS, RSVP_LABELS } from "@/lib/portal";
 import { requirePortalPage } from "@/lib/server/portal";
 import { listDepartmentOptions, listMeetings, listMemberOptions, type MeetingListItem } from "@/lib/server/portal-data";
 
@@ -54,8 +54,9 @@ export default async function MeetingsPage() {
   const [meetings, members, departments] = await Promise.all([
     listMeetings(actor),
     actor.isLead ? listMemberOptions() : Promise.resolve([]),
-    actor.isLead ? listDepartmentOptions() : Promise.resolve([]),
+    canCreateMeeting(actor) ? listDepartmentOptions() : Promise.resolve([]),
   ]);
+  const myDepartments = actor.isLead ? departments : departments.filter((d) => actor.departmentIds.includes(d.id));
   const live = meetings.filter((m) => m.status === "live");
   const upcoming = meetings.filter((m) => m.status === "scheduled").sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const past = meetings.filter((m) => m.status === "ended" || m.status === "cancelled");
@@ -64,7 +65,7 @@ export default async function MeetingsPage() {
       <PageHeader
         title="Meetings & events"
         description="Schedule, RSVP, and run meetings live with an agenda, polls, shared notes, and action items."
-        actions={actor.isLead ? <ScheduleMeetingButton members={members} departments={departments} /> : undefined}
+        actions={canCreateMeeting(actor) ? <ScheduleMeetingButton isLead={actor.isLead} members={members} departments={myDepartments} /> : undefined}
       />
       <div className="space-y-6">
         {live.length > 0 && (

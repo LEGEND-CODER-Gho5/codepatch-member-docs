@@ -3,7 +3,7 @@ import Link from "next/link";
 import { NewOpeningButton, OpeningToggle, ReferButton, stageTone, WithdrawButton } from "@/components/portal/hiring";
 import { Badge, EmptyState, PageHeader, Panel } from "@/components/ui/primitives";
 import { formatDateShort } from "@/lib/format";
-import { ACTIVE_STAGES, ONBOARDING_CHECKLIST, STAGE_LABELS } from "@/lib/portal";
+import { ACTIVE_STAGES, ONBOARDING_CHECKLIST, STAGE_LABELS, hasPresidentAccess } from "@/lib/portal";
 import { requirePortalPage } from "@/lib/server/portal";
 import { listDepartmentOptions, listOpenings, listReferrals, type ReferralSummary } from "@/lib/server/portal-data";
 
@@ -81,7 +81,7 @@ export default async function HiringPage() {
             )}
           </Panel>
 
-          <Panel title="Open positions" actions={actor.isLead ? <NewOpeningButton departments={departments} /> : undefined}>
+          <Panel title="Open positions" actions={hasPresidentAccess(actor) ? <NewOpeningButton departments={departments} /> : undefined}>
             {openings.length === 0 ? (
               <EmptyState title="No open positions" description="You can still refer someone for the chapter in general." />
             ) : (
@@ -98,7 +98,7 @@ export default async function HiringPage() {
                       </div>
                       <div className="flex shrink-0 gap-1">
                         {o.status === "open" && actor.memberId && <ReferButton openings={openings} departments={departments} openingId={o.id} />}
-                        {actor.isLead && <OpeningToggle opening={o} />}
+                        {hasPresidentAccess(actor) && <OpeningToggle opening={o} />}
                       </div>
                     </div>
                   </li>

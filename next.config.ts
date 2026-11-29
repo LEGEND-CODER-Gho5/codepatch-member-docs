@@ -52,6 +52,8 @@ const nextConfig: NextConfig = {
       // Signed-in portal pages hold member data: never store them in a browser or proxy cache.
       { source: "/live/:path*", headers: [{ key: "Cache-Control", value: "no-store, max-age=0" }] },
       { source: "/live", headers: [{ key: "Cache-Control", value: "no-store, max-age=0" }] },
+      // Guest interview links are credentials in the address: never cache the page, never leak the link as a referrer.
+      { source: "/interview/:path*", headers: [{ key: "Cache-Control", value: "no-store, max-age=0" }, { key: "Referrer-Policy", value: "no-referrer" }] },
     ];
   },
 };

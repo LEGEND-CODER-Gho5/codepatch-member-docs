@@ -13,6 +13,7 @@ import type { Queryable } from "@/lib/server/db";
 import {
   getPortalLeadActor,
   getPortalMemberActor,
+  getPortalPresidentActor,
   portalAudit,
   throttle,
 } from "@/lib/server/portal";
@@ -23,9 +24,9 @@ import { ActionError, handleActionError, UNAUTHORIZED } from "./shared";
 import { inPortalTransaction, line, localDateTime, longText, oneOf, optionalUuid, uuid } from "./portal-shared";
 
 /*
- * Hiring and referrals. Any member can refer someone; only leads (and the
- * administrator) work the pipeline, and never on a referral they made
- * themselves. Candidates are people outside the chapter, so only the minimum is
+ * Hiring and referrals. Any member can refer someone and any member works the
+ * pipeline together (interviews included), but never on a referral they made
+ * themselves. Opening positions and erasing candidate data are President-only. Candidates are people outside the chapter, so only the minimum is
  * kept (name, optional email, why), the email is shown only to those working the
  * referral, and a lead can erase a candidate's details once the decision is made.
  */
@@ -242,10 +243,10 @@ export async function assignReferralAction(input: { referralId: string; leadId: 
       let name: string | null = null;
       if (leadId) {
         const [lead] = await tx.query<{ full_name: string }>(
-          "SELECT full_name FROM members WHERE id = $1 AND status = 'active' AND portal_role = 'lead'",
+          "SELECT full_name FROM members WHERE id = $1 AND status = 'active'",
           [leadId],
         );
-        if (!lead) throw new ActionError("Choose an active lead to review this referral.", "invalid");
+        if (!lead) throw new ActionError("Choose an active member to review this referral.", "invalid");
         if (leadId === row.referrer_id) throw new ActionError("A referral can't be reviewed by the member who made it.", "invalid");
         name = lead.full_name;
       }
@@ -308,7 +309,7 @@ export async function toggleChecklistAction(input: { referralId: string; key: st
 /** Erases a candidate's contact details and reasons once the decision is made. */
 export async function eraseCandidateDetailsAction(input: { referralId: string }): Promise<ActionResult<null>> {
   try {
-    const actor = await getPortalLeadActor();
+    const actor = await getPortalPresidentActor();
     if (!actor) return UNAUTHORIZED;
     await throttle(actor, "referral.write", 60, 3600);
     const id = uuid(input?.referralId, "referral");
@@ -346,7 +347,7 @@ export async function eraseCandidateDetailsAction(input: { referralId: string })
 
 export async function createOpeningAction(input: { title: string; description?: string; departmentId?: string | null }): Promise<ActionResult<null>> {
   try {
-    const actor = await getPortalLeadActor();
+    const actor = await getPortalPresidentActor();
     if (!actor) return UNAUTHORIZED;
     await throttle(actor, "opening", 20, 3600);
     const title = line(input?.title, 160, "Title", true);
@@ -373,7 +374,7 @@ export async function createOpeningAction(input: { title: string; description?: 
 
 export async function setOpeningStatusAction(input: { openingId: string; open: boolean }): Promise<ActionResult<null>> {
   try {
-    const actor = await getPortalLeadActor();
+    const actor = await getPortalPresidentActor();
     if (!actor) return UNAUTHORIZED;
     await throttle(actor, "opening", 60, 3600);
     const id = uuid(input?.openingId, "opening");
