@@ -10,7 +10,8 @@
 
 /* --------------------------------- Actors --------------------------------- */
 
-export type PortalRole = "member" | "lead";
+/** "lead" is a legacy value: leads and members have identical permissions. Only the President differs. */
+export type PortalRole = "member" | "lead" | "president";
 
 /** Who is acting, resolved on the server from the session cookies. */
 export type PortalActor = {
@@ -21,8 +22,10 @@ export type PortalActor = {
   name: string;
   /** The portal role stored for the member (the administrator counts as a lead). */
   role: PortalRole;
-  /** Lead or administrator: may manage tasks, hiring, announcements, and meetings. */
+  /** Every signed-in member (and the administrator): may manage tasks, hiring, announcements, and meetings. */
   isLead: boolean;
+  /** The one President: highest portal permissions (sees every department, runs any meeting, erases candidate data, opens positions). */
+  isPresident: boolean;
   isAdmin: boolean;
   /** Main plus other departments of the member. */
   departmentIds: readonly string[];
@@ -127,20 +130,35 @@ export const MAX_AGENDA_ITEMS = 30;
  * and the administrator; meetings with no department are visible to everyone.
  */
 export function canSeeMeeting(
-  actor: Pick<PortalActor, "isLead" | "departmentIds">,
+  actor: Pick<PortalActor, "isAdmin" | "isPresident" | "departmentIds">,
   meeting: { departmentId: string | null },
 ): boolean {
-  return meeting.departmentId === null || actor.isLead || actor.departmentIds.includes(meeting.departmentId);
+  return meeting.departmentId === null || actor.isAdmin || actor.isPresident || actor.departmentIds.includes(meeting.departmentId);
 }
 
-/** The host, any lead, or the administrator runs a live meeting. */
-export function canRunMeeting(actor: Pick<PortalActor, "isLead" | "memberId">, meeting: { hostId: string | null }): boolean {
-  return actor.isLead || (actor.memberId !== null && meeting.hostId === actor.memberId);
+/** Only the President (and the administrator) act on everything; everyone else acts as a member. */
+export function hasPresidentAccess(actor: Pick<PortalActor, "isAdmin" | "isPresident">): boolean {
+  return actor.isAdmin || actor.isPresident;
+}
+
+/** Any signed-in member, any lead, or the administrator may schedule a meeting (and then hosts it). */
+export function canCreateMeeting(actor: Pick<PortalActor, "isLead" | "memberId">): boolean {
+  return actor.isLead || actor.memberId !== null;
+}
+
+/** The President may pick any department; everyone else only their own (or "everyone"). */
+export function canUseMeetingDepartment(actor: Pick<PortalActor, "isAdmin" | "isPresident" | "departmentIds">, departmentId: string | null): boolean {
+  return departmentId === null || actor.isAdmin || actor.isPresident || actor.departmentIds.includes(departmentId);
+}
+
+/** The host, the President, or the administrator runs a live meeting. */
+export function canRunMeeting(actor: Pick<PortalActor, "isAdmin" | "isPresident" | "memberId">, meeting: { hostId: string | null }): boolean {
+  return actor.isAdmin || actor.isPresident || (actor.memberId !== null && meeting.hostId === actor.memberId);
 }
 
 /** Members join or leave only a meeting that is live and that they may see. */
 export function canJoinMeeting(
-  actor: Pick<PortalActor, "isLead" | "departmentIds" | "memberId">,
+  actor: Pick<PortalActor, "isAdmin" | "isPresident" | "departmentIds" | "memberId">,
   meeting: { departmentId: string | null; status: string },
 ): boolean {
   return actor.memberId !== null && meeting.status === "live" && canSeeMeeting(actor, meeting);
@@ -184,4 +202,20 @@ export function pollResults(optionCount: number, votes: readonly number[]): numb
 /** Minutes left in an agenda item (negative once it runs over). */
 export function agendaRemainingSeconds(startedAtMs: number, plannedMinutes: number, nowMs: number): number {
   return Math.round(plannedMinutes * 60 - (nowMs - startedAtMs) / 1000);
+}
+
+/* -------------------------------- Interviews -------------------------------- */
+
+/** An interview room can be opened while the candidate is still in the process. */
+export function isInterviewStage(stage: string): boolean {
+  return (ACTIVE_STAGES as readonly string[]).includes(stage);
+}
+
+export const GUEST_LINK_DAYS = 14;
+
+/** "<referral id>.<link version>.<32 hex signature>". Returns null for anything else. */
+export function parseGuestToken(value: unknown): { id: string; version: number; tag: string } | null {
+  if (typeof value !== "string") return null;
+  const match = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.([1-9]\d{0,5})\.([0-9a-f]{32})$/.exec(value);
+  return match ? { id: match[1], version: Number(match[2]), tag: match[3] } : null;
 }
