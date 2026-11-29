@@ -1,4 +1,4 @@
-import { CalendarDays, CheckCircle2, CircleDot, Clock, Radio, UserPlus, Users } from "lucide-react";
+import { CalendarDays, CheckCircle2, CircleDot, Clock, Heart, MessageSquare, Radio, UserPlus, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AnnouncementList, NewAnnouncementButton } from "@/components/portal/announcements";
@@ -9,6 +9,8 @@ import { formatDateTimeShort, formatHours, greeting } from "@/lib/format";
 import { MEETING_KIND_LABELS } from "@/lib/portal";
 import { requirePortalPage } from "@/lib/server/portal";
 import { getDashboard } from "@/lib/server/portal-data";
+import { getHomeExtras } from "@/lib/server/portal-extras";
+import { NotificationsList } from "@/components/portal/notifications-list";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -23,7 +25,7 @@ function Stat({ label, value, tone }: { label: string; value: string | number; t
 
 export default async function PortalHome() {
   const actor = await requirePortalPage();
-  const data = await getDashboard(actor);
+  const [data, extras] = await Promise.all([getDashboard(actor), getHomeExtras(actor.memberId)]);
   const first = actor.name.trim().split(/\s+/)[0];
   return (
     <>
@@ -71,6 +73,12 @@ export default async function PortalHome() {
             )}
           </Panel>
 
+          {actor.memberId && (
+            <Panel title="Notifications" actions={<ButtonLink href="/live/notifications" size="xs">See all</ButtonLink>}>
+              <NotificationsList items={extras.notifications} compact />
+            </Panel>
+          )}
+
           <Panel title="Announcements" actions={actor.isLead ? <NewAnnouncementButton /> : <ButtonLink href="/live/announcements" size="xs">View all</ButtonLink>}>
             <AnnouncementList items={data.announcements} isLead={actor.isLead} />
           </Panel>
@@ -97,6 +105,40 @@ export default async function PortalHome() {
               </ul>
             )}
           </Panel>
+
+          {extras.conversations.length > 0 && (
+            <Panel title="Unread messages" actions={<ButtonLink href="/live/messages" size="xs">Inbox</ButtonLink>}>
+              <ul className="divide-y divide-zinc-200">
+                {extras.conversations.map((c) => (
+                  <li key={c.otherId}>
+                    <Link href={`/live/messages?with=${c.otherId}`} className="flex items-center gap-2 px-4 py-3 hover:bg-zinc-50">
+                      <MessageSquare className="size-4 text-zinc-400" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[13.5px] font-medium text-zinc-900">{c.otherName}</span>
+                        <span className="block truncate text-[12.5px] text-zinc-500">{c.lastBody}</span>
+                      </span>
+                      <Badge tone="brand">{c.unread}</Badge>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
+
+          {extras.kudos.length > 0 && (
+            <Panel title="Recent kudos" actions={<ButtonLink href="/live/recognition" size="xs">Recognition</ButtonLink>}>
+              <ul className="divide-y divide-zinc-200">
+                {extras.kudos.map((k) => (
+                  <li key={k.id} className="px-4 py-3">
+                    <p className="flex items-center gap-1.5 text-[12.5px] text-zinc-600">
+                      <Heart className="size-3.5 text-rose-500" /> {k.fromName} to {k.toName}
+                    </p>
+                    <p className="mt-0.5 text-[13px] text-zinc-800">{k.message}</p>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
 
           <Panel title="The club" actions={<ButtonLink href="/live/members" size="xs">Who&apos;s here</ButtonLink>}>
             <dl className="grid grid-cols-3 divide-x divide-zinc-200 text-center">

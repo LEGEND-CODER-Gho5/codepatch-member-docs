@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, ChevronRight, Clipboard, Hand, LogIn, LogOut, Pencil, Play, Plus, Square, Video, X } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   addActionItemAction,
@@ -78,6 +79,14 @@ export function MeetingRoom({ meeting, canRun, isMember, members, departments }:
     <div className="space-y-6">
       {/* Controls */}
       <div className="flex flex-wrap items-center gap-2">
+        {live && isMember && (
+          <Link
+            href={`/live/room/${meeting.id}`}
+            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-emerald-700 px-3.5 text-[13.5px] font-medium text-white shadow-sm hover:bg-emerald-800"
+          >
+            <Video className="size-4" /> Enter secure room
+          </Link>
+        )}
         {meeting.joinUrl && meeting.status !== "ended" && meeting.status !== "cancelled" && (
           <a
             href={meeting.joinUrl}
@@ -208,7 +217,7 @@ export function MeetingRoom({ meeting, canRun, isMember, members, departments }:
 
 /* ---------------------------------- Agenda ---------------------------------- */
 
-function AgendaPanel({ meeting, canRun }: { meeting: MeetingDetail; canRun: boolean }) {
+export function AgendaPanel({ meeting, canRun }: { meeting: MeetingDetail; canRun: boolean }) {
   const { run, pending } = useRun();
   const [title, setTitle] = useState("");
   const [minutes, setMinutes] = useState("5");
@@ -280,7 +289,7 @@ function AgendaPanel({ meeting, canRun }: { meeting: MeetingDetail; canRun: bool
 
 /* ----------------------------------- Notes ----------------------------------- */
 
-function NotesPanel({ meeting, canRun }: { meeting: MeetingDetail; canRun: boolean }) {
+export function NotesPanel({ meeting, canRun }: { meeting: MeetingDetail; canRun: boolean }) {
   const [draft, setDraft] = useState(meeting.notes);
   const [base, setBase] = useState(meeting.notesVersion);
   const [dirty, setDirty] = useState(false);
@@ -349,7 +358,7 @@ function NotesPanel({ meeting, canRun }: { meeting: MeetingDetail; canRun: boole
 
 /* ----------------------------------- Polls ----------------------------------- */
 
-function PollsPanel({ meeting, canRun, isMember }: { meeting: MeetingDetail; canRun: boolean; isMember: boolean }) {
+export function PollsPanel({ meeting, canRun, isMember }: { meeting: MeetingDetail; canRun: boolean; isMember: boolean }) {
   const { run, pending } = useRun();
   const [creating, setCreating] = useState(false);
   const [question, setQuestion] = useState("");
@@ -454,7 +463,7 @@ function PollsPanel({ meeting, canRun, isMember }: { meeting: MeetingDetail; can
 
 /* ------------------------------- Hands & check-in ------------------------------ */
 
-function HandsPanel({ meeting, canRun, isMember }: { meeting: MeetingDetail; canRun: boolean; isMember: boolean }) {
+export function HandsPanel({ meeting, canRun, isMember }: { meeting: MeetingDetail; canRun: boolean; isMember: boolean }) {
   const { run, pending } = useRun();
   const [topic, setTopic] = useState("");
   return (
@@ -520,7 +529,7 @@ function ManualCheckIn({ meeting, members }: { meeting: MeetingDetail; members: 
 
 /* --------------------------------- Action items -------------------------------- */
 
-function ActionItemsPanel({ meeting, canRun, members }: { meeting: MeetingDetail; canRun: boolean; members: MemberOption[] }) {
+export function ActionItemsPanel({ meeting, canRun, members }: { meeting: MeetingDetail; canRun: boolean; members: MemberOption[] }) {
   const { run, pending } = useRun();
   const [title, setTitle] = useState("");
   const [due, setDue] = useState("");

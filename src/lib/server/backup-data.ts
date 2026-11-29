@@ -51,6 +51,10 @@ export const BACKUP_TABLES = [
   "portal_task_assignees",
   "portal_referrals",
   "portal_referral_events",
+  // Messaging, resources, and recognition (migration 11).
+  "portal_resources",
+  "portal_kudos",
+  "portal_messages",
 ] as const;
 export type BackupTable = (typeof BACKUP_TABLES)[number];
 
@@ -62,6 +66,7 @@ export const TABLES_NOT_BACKED_UP = [
   "schema_migrations",
   "maintenance_status",
   "portal_rate_events",
+  "portal_notifications",
 ] as const;
 
 /**
@@ -82,6 +87,9 @@ const TABLE_ADDED_IN: Partial<Record<BackupTable, number>> = {
   portal_task_assignees: 10,
   portal_referrals: 10,
   portal_referral_events: 10,
+  portal_resources: 11,
+  portal_kudos: 11,
+  portal_messages: 11,
 };
 
 /** Sequences whose position is saved, so restored IDs (CPS-####, history entries) never repeat. */
@@ -121,6 +129,9 @@ const ROW_ORDER: Record<BackupTable, string> = {
   portal_task_assignees: "task_id, member_id",
   portal_referrals: "id",
   portal_referral_events: "id",
+  portal_resources: "id",
+  portal_kudos: "id",
+  portal_messages: "id",
 };
 
 export type BackupRow = Record<string, unknown>;

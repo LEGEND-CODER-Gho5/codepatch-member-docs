@@ -26,6 +26,7 @@ import {
   longText,
   oneOf,
   optionalUuid,
+  notifyMembers,
   uuid,
 } from "./portal-shared";
 
@@ -265,6 +266,15 @@ export async function startMeetingAction(input: { meetingId: string }): Promise<
         previous: { status: "scheduled" },
         next: { status: "live" },
       });
+      // Tell everyone who may be in the room that it is open.
+      const invited = await tx.query<{ id: string }>(
+        `SELECT m.id FROM members m
+          WHERE m.status = 'active' AND ($1::uuid IS NULL OR m.id <> $1::uuid)
+            AND ($2::uuid IS NULL OR m.portal_role = 'lead' OR m.department_id = $2::uuid
+                 OR EXISTS (SELECT 1 FROM member_departments md WHERE md.member_id = m.id AND md.department_id = $2::uuid))`,
+        [actor.memberId, meeting.department_id ?? null],
+      );
+      await notifyMembers(tx, invited.map((row) => row.id), { kind: "meeting", title: `${meeting.title} is live`, body: "Tap to join the room.", href: `/live/room/${meetingId}` });
     });
     return { ok: true, data: null };
   } catch (error) {

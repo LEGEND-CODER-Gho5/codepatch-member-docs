@@ -54,6 +54,7 @@ export const ENTITY_LABELS: Record<string, string> = {
   portal_referral: "Referral",
   portal_opening: "Open position",
   portal_role: "Portal role",
+  portal_resource: "Shared resource",
 };
 
 const DOCUMENT_LABELS: Record<DocumentType, string> = {

@@ -3,7 +3,7 @@
 import { getPortalLeadActor, portalAudit, throttle } from "@/lib/server/portal";
 import type { ActionResult } from "@/lib/types";
 import { ActionError, handleActionError, UNAUTHORIZED } from "./shared";
-import { inPortalTransaction, line, longText, uuid } from "./portal-shared";
+import { inPortalTransaction, line, longText, notifyEveryone, uuid } from "./portal-shared";
 
 export async function postAnnouncementAction(input: { title: string; body?: string; pinned?: boolean }): Promise<ActionResult<null>> {
   try {
@@ -25,6 +25,7 @@ export async function postAnnouncementAction(input: { title: string; body?: stri
         summary: `Posted announcement "${title}"`,
         next: { title, pinned },
       });
+      await notifyEveryone(tx, actor.memberId, { kind: "announcement", title: `New announcement: ${title}`, body: body.slice(0, 200), href: "/live/announcements" });
     });
     return { ok: true, data: null };
   } catch (error) {

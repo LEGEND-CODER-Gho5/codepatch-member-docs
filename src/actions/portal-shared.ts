@@ -76,3 +76,21 @@ export async function inPortalTransaction<T>(fn: (tx: Queryable) => Promise<T>):
     return result;
   });
 }
+
+export type NotifyInput = { kind: "message" | "kudos" | "announcement" | "meeting" | "task" | "resource"; title: string; body?: string; href: string };
+
+/** Puts one line in each person's notification inbox (inside the caller's transaction). */
+export async function notifyMembers(tx: Queryable, memberIds: readonly string[], input: NotifyInput) {
+  if (memberIds.length === 0) return;
+  await tx.query(
+    `INSERT INTO portal_notifications (member_id, kind, title, body, href)
+     SELECT unnest($1::uuid[]), $2, left($3, 200), left($4, 400), $5`,
+    [[...new Set(memberIds)], input.kind, input.title, input.body ?? "", input.href],
+  );
+}
+
+/** Every active member except one (usually the person who caused the notification). */
+export async function notifyEveryone(tx: Queryable, exceptId: string | null, input: NotifyInput) {
+  const rows = await tx.query<{ id: string }>("SELECT id FROM members WHERE status = 'active' AND ($1::uuid IS NULL OR id <> $1::uuid)", [exceptId]);
+  await notifyMembers(tx, rows.map((row) => row.id), input);
+}

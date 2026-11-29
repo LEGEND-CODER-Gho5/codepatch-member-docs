@@ -57,6 +57,11 @@ export const LATER_APP_TABLES = [
   "portal_referrals",
   "portal_referral_events",
   "portal_rate_events",
+  // migration 11: member messaging, resources, recognition, personal notifications
+  "portal_messages",
+  "portal_resources",
+  "portal_kudos",
+  "portal_notifications",
 ] as const;
 
 /** Every table this application creates, across all migrations. */
@@ -831,6 +836,82 @@ BEGIN
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = api_role) THEN
       EXECUTE format(
         'REVOKE ALL ON TABLE portal_announcements, portal_openings, portal_meetings, portal_meeting_agenda, portal_meeting_rsvps, portal_meeting_attendance, portal_meeting_hands, portal_meeting_polls, portal_meeting_votes, portal_tasks, portal_task_assignees, portal_referrals, portal_referral_events, portal_rate_events FROM %I',
+        api_role
+      );
+    END IF;
+  END LOOP;
+END;
+$$;
+`,
+  },
+  {
+    version: 11,
+    name: "portal_messaging_resources_recognition",
+    sql: /* sql */ `
+-- Direct messages between members, a shared resource library, kudos, and a
+-- personal notification inbox for the member portal (/live).
+CREATE TABLE portal_messages (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  sender_id uuid NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+  recipient_id uuid NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+  body text NOT NULL CHECK (length(btrim(body)) BETWEEN 1 AND 2000),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  read_at timestamptz,
+  CHECK (sender_id <> recipient_id)
+);
+CREATE INDEX portal_messages_pair_idx ON portal_messages (sender_id, recipient_id, created_at DESC);
+CREATE INDEX portal_messages_inbox_idx ON portal_messages (recipient_id, read_at, created_at DESC);
+
+CREATE TABLE portal_resources (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  title text NOT NULL CHECK (length(btrim(title)) BETWEEN 1 AND 160),
+  url text NOT NULL CHECK (length(url) BETWEEN 8 AND 500 AND url ~* '^https?://'),
+  description text NOT NULL DEFAULT '' CHECK (length(description) <= 1000),
+  category text NOT NULL DEFAULT 'link' CHECK (category IN ('document', 'link', 'video', 'tool', 'other')),
+  department_id uuid REFERENCES departments(id) ON DELETE SET NULL,
+  pinned boolean NOT NULL DEFAULT false,
+  created_by_id uuid REFERENCES members(id) ON DELETE SET NULL,
+  created_by_name text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX portal_resources_recent_idx ON portal_resources (pinned DESC, created_at DESC);
+
+CREATE TABLE portal_kudos (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  from_id uuid REFERENCES members(id) ON DELETE SET NULL,
+  from_name text NOT NULL,
+  to_id uuid NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+  message text NOT NULL CHECK (length(btrim(message)) BETWEEN 1 AND 300),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX portal_kudos_recent_idx ON portal_kudos (created_at DESC);
+CREATE INDEX portal_kudos_to_idx ON portal_kudos (to_id, created_at DESC);
+
+CREATE TABLE portal_notifications (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  member_id uuid NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+  kind text NOT NULL CHECK (kind IN ('message', 'kudos', 'announcement', 'meeting', 'task', 'resource')),
+  title text NOT NULL CHECK (length(title) <= 200),
+  body text NOT NULL DEFAULT '' CHECK (length(body) <= 400),
+  href text NOT NULL DEFAULT '/live' CHECK (href LIKE '/live%'),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  read_at timestamptz
+);
+CREATE INDEX portal_notifications_member_idx ON portal_notifications (member_id, read_at, created_at DESC);
+
+ALTER TABLE portal_messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE portal_resources ENABLE ROW LEVEL SECURITY;
+ALTER TABLE portal_kudos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE portal_notifications ENABLE ROW LEVEL SECURITY;
+
+DO $$
+DECLARE
+  api_role text;
+BEGIN
+  FOREACH api_role IN ARRAY ARRAY['anon', 'authenticated', 'service_role'] LOOP
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = api_role) THEN
+      EXECUTE format(
+        'REVOKE ALL ON TABLE portal_messages, portal_resources, portal_kudos, portal_notifications FROM %I',
         api_role
       );
     END IF;

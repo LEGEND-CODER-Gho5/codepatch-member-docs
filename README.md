@@ -563,3 +563,23 @@ new project and redeploy. To look at a backup locally instead, restore it into a
 - Anyone with the database owner's credentials or Supabase dashboard access can bypass application rules, including disabling the audit trigger. Protect those credentials and the service-role key.
 - Rate limiting relies on `X-Forwarded-For`; make sure your proxy or host sets it correctly.
 - Saved backups live in the same Vercel account as the site. For a copy outside Vercel too, download a full backup now and then and keep it somewhere private.
+
+## Video rooms, messaging, resources, calendar, recognition (migration 11)
+
+Run `npm run db:migrate` to add the new tables (`portal_messages`, `portal_resources`, `portal_kudos`, `portal_notifications`).
+
+### Secure meeting room (`/live/room/[id]`)
+
+Starting a meeting opens a room that members enter from the meeting page ("Enter secure room"). The room is its own full-screen page with the video call, raise hand, reactions, screen share, plus the agenda, hands, polls, notes, people, and tasks beside it.
+
+Environment variables (all optional, pick one mode):
+
+| Mode | Variables |
+| --- | --- |
+| Public Jitsi (testing only) | none. Uses `meet.jit.si`, which limits embedded calls. |
+| 8x8 JaaS (free tier, recommended) | `JITSI_DOMAIN=8x8.vc`, `JITSI_APP_ID`, `JITSI_KID`, `JITSI_PRIVATE_KEY` |
+| Self-hosted Jitsi with token auth | `JITSI_DOMAIN=meet.yourclub.org`, `JITSI_JWT_SECRET`, optional `JITSI_APP_SECRET` |
+
+Also set `MEETING_ROOM_SECRET` (any long random string). Room names are an HMAC of the meeting id under this secret, so they cannot be guessed. With JaaS or self-hosted tokens, the video server itself refuses anyone without a short-lived, room-bound token issued only to a signed-in member who may join that meeting. Only leads and the host are moderators.
+
+The Content-Security-Policy and Permissions-Policy in `next.config.ts` allow exactly one video origin, taken from `JITSI_DOMAIN`.
