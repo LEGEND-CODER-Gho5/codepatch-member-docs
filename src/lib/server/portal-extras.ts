@@ -16,12 +16,12 @@ export type Conversation = { otherId: string; otherName: string; lastBody: strin
 
 export async function listConversations(memberId: string): Promise<Conversation[]> {
   const rows = await sql<{ other_id: string; other_name: string; body: string; created_at: unknown; sender_id: string; unread: number }>(
-    `SELECT DISTINCT ON (other_id) other_id, m.full_name AS other_name, body, created_at, sender_id,
-            (SELECT count(*)::int FROM portal_messages u WHERE u.recipient_id = $1 AND u.sender_id = other_id AND u.read_at IS NULL) AS unread
+    `SELECT DISTINCT ON (t.other_id) t.other_id, m.full_name AS other_name, t.body, t.created_at, t.sender_id,
+            (SELECT count(*)::int FROM portal_messages u WHERE u.recipient_id = $1 AND u.sender_id = t.other_id AND u.read_at IS NULL) AS unread
        FROM (SELECT CASE WHEN sender_id = $1 THEN recipient_id ELSE sender_id END AS other_id, body, created_at, sender_id
                FROM portal_messages WHERE sender_id = $1 OR recipient_id = $1) t
        JOIN members m ON m.id = t.other_id
-      ORDER BY other_id, created_at DESC`,
+      ORDER BY t.other_id, t.created_at DESC`,
     [memberId],
   );
   return rows
