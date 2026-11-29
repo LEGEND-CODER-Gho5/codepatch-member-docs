@@ -61,11 +61,12 @@ type Props = {
   meeting: MeetingDetail;
   canRun: boolean;
   isMember: boolean;
+  isLead?: boolean;
   members: MemberOption[];
   departments: DepartmentOption[];
 };
 
-export function MeetingRoom({ meeting, canRun, isMember, members, departments }: Props) {
+export function MeetingRoom({ meeting, canRun, isMember, isLead = false, members, departments }: Props) {
   const { run, pending } = useRun();
   const [editing, setEditing] = useState(false);
   const [ending, setEnding] = useState(false);
@@ -84,7 +85,7 @@ export function MeetingRoom({ meeting, canRun, isMember, members, departments }:
             href={`/live/room/${meeting.id}`}
             className="inline-flex h-9 items-center gap-1.5 rounded-md bg-emerald-700 px-3.5 text-[13.5px] font-medium text-white shadow-sm hover:bg-emerald-800"
           >
-            <Video className="size-4" /> Enter secure room
+            <Video className="size-4" /> Join video room
           </Link>
         )}
         {meeting.joinUrl && meeting.status !== "ended" && meeting.status !== "cancelled" && (
@@ -94,7 +95,7 @@ export function MeetingRoom({ meeting, canRun, isMember, members, departments }:
             rel="noopener noreferrer nofollow"
             className="inline-flex h-9 items-center gap-1.5 rounded-md border border-zinc-300 bg-surface px-3.5 text-[13.5px] font-medium text-zinc-800 hover:bg-zinc-50"
           >
-            <Video className="size-4" /> Open video call
+            <Video className="size-4" /> Open outside call link
           </a>
         )}
         {scheduled && canRun && (
@@ -186,7 +187,7 @@ export function MeetingRoom({ meeting, canRun, isMember, members, departments }:
         </div>
       </div>
 
-      {editing && <MeetingFormDialog open meeting={meeting} members={members} departments={departments} onClose={() => setEditing(false)} />}
+      {editing && <MeetingFormDialog open meeting={meeting} isLead={isLead} members={members} departments={departments} onClose={() => setEditing(false)} />}
       <Dialog
         open={ending}
         onClose={() => setEnding(false)}
