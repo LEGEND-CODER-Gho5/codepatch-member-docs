@@ -60,7 +60,7 @@ export default async function MeetingPage({ params }: { params: Promise<{ id: st
         }
       />
       {meeting.description && <p className="mb-6 max-w-3xl text-[14px] leading-relaxed whitespace-pre-wrap text-zinc-700">{meeting.description}</p>}
-      <MeetingRoom meeting={meeting} canRun={canRun} isLead={actor.isLead} isMember={actor.memberId !== null} members={members} departments={departments} />
+      <MeetingRoom meeting={meeting} canRun={canRun} isLead={actor.isLead} isMember={actor.memberId !== null} myId={actor.memberId} members={members} departments={departments} />
     </>
   );
 }
