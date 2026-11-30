@@ -266,6 +266,8 @@ export type PollView = {
   /** Non-anonymous polls only: who chose what. */
   voters: { name: string; option: number }[];
 };
+export type MeetingPost = { id: string; kind: "note" | "chat"; memberId: string | null; name: string; body: string; createdAt: string };
+
 export type MeetingDetail = {
   id: string;
   title: string;
@@ -295,6 +297,7 @@ export type MeetingDetail = {
   hands: { memberId: string; name: string; topic: string; raisedAt: string }[];
   polls: PollView[];
   actionItems: { id: string; title: string; dueDate: string | null; assignees: { name: string; status: TaskStatus }[] }[];
+  posts: MeetingPost[];
   myRsvp: RsvpResponse | null;
   iAmIn: boolean;
   myHandUp: boolean;
@@ -353,6 +356,11 @@ export async function getMeeting(actor: PortalActor, id: string): Promise<Meetin
     ),
   ]);
 
+  const posts = await sql<Record<string, unknown>>(
+    "SELECT id, kind, member_id, member_name, body, created_at FROM portal_meeting_posts WHERE meeting_id = $1 ORDER BY created_at, id LIMIT 1000",
+    [id],
+  );
+
   const me = actor.memberId;
   return {
     id: String(row.id),
@@ -377,6 +385,14 @@ export async function getMeeting(actor: PortalActor, id: string): Promise<Meetin
     notesUpdatedBy: (row.notes_updated_by as string | null) ?? null,
     summary: String(row.summary),
     serverNow: iso(row.server_now),
+    posts: posts.map((item) => ({
+      id: String(item.id),
+      kind: item.kind === "chat" ? "chat" : "note",
+      memberId: (item.member_id as string | null) ?? null,
+      name: String(item.member_name),
+      body: String(item.body),
+      createdAt: iso(item.created_at),
+    })),
     agenda: agenda.map((item) => ({
       id: String(item.id),
       position: Number(item.position),
