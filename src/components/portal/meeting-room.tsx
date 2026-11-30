@@ -2,7 +2,7 @@
 
 import { Check, ChevronRight, Clipboard, Hand, LogIn, LogOut, Pencil, Play, Plus, Square, Video, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   addActionItemAction,
   addAgendaItemAction,
@@ -21,6 +21,7 @@ import {
   startMeetingAction,
   votePollAction,
 } from "@/actions/portal-meetings";
+import { addMeetingPostAction, deleteMeetingPostAction } from "@/actions/portal-meetings";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -61,12 +62,13 @@ type Props = {
   meeting: MeetingDetail;
   canRun: boolean;
   isMember: boolean;
+  myId?: string | null;
   isLead?: boolean;
   members: MemberOption[];
   departments: DepartmentOption[];
 };
 
-export function MeetingRoom({ meeting, canRun, isMember, isLead = false, members, departments }: Props) {
+export function MeetingRoom({ meeting, canRun, isMember, myId = null, isLead = false, members, departments }: Props) {
   const { run, pending } = useRun();
   const [editing, setEditing] = useState(false);
   const [ending, setEnding] = useState(false);
@@ -150,6 +152,7 @@ export function MeetingRoom({ meeting, canRun, isMember, isLead = false, members
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <div className="space-y-6">
           <AgendaPanel meeting={meeting} canRun={canRun} />
+          {(live || ended) && <MemberNotesPanel meeting={meeting} canRun={canRun} myId={myId} canPost={isMember} />}
           {(live || ended) && <NotesPanel meeting={meeting} canRun={canRun} />}
           {(live || ended) && <PollsPanel meeting={meeting} canRun={canRun} isMember={isMember} />}
           {(live || ended) && <ActionItemsPanel meeting={meeting} canRun={canRun} members={members} />}
@@ -162,6 +165,7 @@ export function MeetingRoom({ meeting, canRun, isMember, isLead = false, members
 
         <div className="space-y-6">
           {live && <HandsPanel meeting={meeting} canRun={canRun} isMember={isMember} />}
+          {(live || ended) && <ChatPanel meeting={meeting} canRun={canRun} myId={myId} canPost={live && isMember} />}
           <Panel title={live ? `In the room (${present.length})` : ended ? `Attended (${meeting.attendance.length})` : `Going (${meeting.rsvps.filter((r) => r.response === "going").length})`}>
             <ul className="divide-y divide-zinc-100 text-[13.5px]">
               {(scheduled ? meeting.rsvps.filter((r) => r.response !== "no") : live ? present : meeting.attendance).map((p) => (
@@ -322,8 +326,8 @@ export function NotesPanel({ meeting, canRun }: { meeting: MeetingDetail; canRun
 
   return (
     <Panel
-      title="Shared notes"
-      description={canRun ? "Saved automatically. Everyone in the meeting sees them as you type." : "Taken live by the host."}
+      title="Minutes"
+      description={canRun ? "The official record, saved automatically. Everyone sees it. Members add their own notes above." : "The official record, written by the host."}
       actions={
         <span className="text-[12px] text-zinc-400">
           {conflict ? "Not saved" : saving ? "Saving…" : dirty ? "Unsaved" : meeting.notesUpdatedBy ? `Saved by ${meeting.notesUpdatedBy}` : ""}
@@ -621,5 +625,112 @@ function CopyMinutes({ meeting }: { meeting: MeetingDetail }) {
     >
       <Clipboard /> {copied ? "Copied" : "Copy minutes"}
     </Button>
+  );
+}
+
+/* ------------------------------ Member notes and chat ------------------------------ */
+
+function PostRow({ post, canRemove, onRemove }: { post: MeetingDetail["posts"][number]; canRemove: boolean; onRemove: () => void }) {
+  return (
+    <li className="group flex items-start justify-between gap-2 px-4 py-2">
+      <div className="min-w-0">
+        <p className="text-[12px] text-zinc-500">
+          <span className="font-medium text-zinc-800">{post.name}</span> · {formatTime(post.createdAt)}
+        </p>
+        <p className="text-[13.5px] leading-relaxed break-words whitespace-pre-wrap text-zinc-800">{post.body}</p>
+      </div>
+      {canRemove && (
+        <button type="button" title="Remove" aria-label="Remove" className="rounded p-0.5 text-zinc-400 opacity-0 group-hover:opacity-100 hover:bg-zinc-100 focus:opacity-100" onClick={onRemove}>
+          <X className="size-3.5" />
+        </button>
+      )}
+    </li>
+  );
+}
+
+/** Notes any member can add, each marked with who wrote it. They never overwrite each other. */
+export function MemberNotesPanel({ meeting, canRun, myId, canPost }: { meeting: MeetingDetail; canRun: boolean; myId: string | null; canPost: boolean }) {
+  const { run, pending } = useRun();
+  const [text, setText] = useState("");
+  const notes = meeting.posts.filter((p) => p.kind === "note");
+  const submit = async () => {
+    if (!text.trim()) return;
+    const ok = await run(() => addMeetingPostAction({ meetingId: meeting.id, kind: "note", body: text }));
+    if (ok) setText("");
+  };
+  return (
+    <Panel title="Member notes" description="Anyone in the meeting can add notes. Each one shows who wrote it.">
+      <ul className="divide-y divide-zinc-100">
+        {notes.length === 0 && <li className="px-4 py-5 text-center text-[13px] text-zinc-400">No notes yet.</li>}
+        {notes.map((post) => (
+          <PostRow key={post.id} post={post} canRemove={canRun || post.memberId === myId} onRemove={() => void run(() => deleteMeetingPostAction({ postId: post.id }))} />
+        ))}
+      </ul>
+      {canPost && (
+        <div className="flex flex-col gap-2 border-t border-zinc-200 p-3">
+          <Textarea
+            aria-label="Add a note"
+            rows={3}
+            maxLength={2000}
+            placeholder="Add a note…"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void submit();
+            }}
+          />
+          <Button size="sm" variant="primary" className="self-end" disabled={pending || !text.trim()} onClick={() => void submit()}>
+            Add note
+          </Button>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+/** A saved chat for the meeting. Anyone who can join the meeting can read and write while it is live. */
+export function ChatPanel({ meeting, canRun, myId, canPost }: { meeting: MeetingDetail; canRun: boolean; myId: string | null; canPost: boolean }) {
+  const { run, pending } = useRun();
+  const [text, setText] = useState("");
+  const end = useRef<HTMLLIElement>(null);
+  const messages = meeting.posts.filter((p) => p.kind === "chat");
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "nearest" });
+  }, [messages.length]);
+  const send = async () => {
+    if (!text.trim()) return;
+    const ok = await run(() => addMeetingPostAction({ meetingId: meeting.id, kind: "chat", body: text }));
+    if (ok) setText("");
+  };
+  return (
+    <Panel title="Chat" description="Saved with the meeting.">
+      <ul className="max-h-80 divide-y divide-zinc-100 overflow-y-auto">
+        {messages.length === 0 && <li className="px-4 py-5 text-center text-[13px] text-zinc-400">No messages yet.</li>}
+        {messages.map((post) => (
+          <PostRow key={post.id} post={post} canRemove={canRun || post.memberId === myId} onRemove={() => void run(() => deleteMeetingPostAction({ postId: post.id }))} />
+        ))}
+        <li ref={end} aria-hidden />
+      </ul>
+      {canPost && (
+        <div className="flex gap-2 border-t border-zinc-200 p-3">
+          <Input
+            aria-label="Chat message"
+            maxLength={1000}
+            placeholder="Message everyone…"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                void send();
+              }
+            }}
+          />
+          <Button variant="primary" disabled={pending || !text.trim()} onClick={() => void send()}>
+            Send
+          </Button>
+        </div>
+      )}
+    </Panel>
   );
 }
