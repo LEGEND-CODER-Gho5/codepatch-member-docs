@@ -635,3 +635,46 @@ export async function endMeetingAction(input: { meetingId: string; summary?: str
     return handleActionError(error, "endMeeting");
   }
 }
+
+/* --------------------------- Member notes and chat --------------------------- */
+
+/** Any member who can see the meeting adds a note (while live or after) or a chat message (while live). */
+export async function addMeetingPostAction(input: { meetingId: string; kind: string; body: string }): Promise<ActionResult<null>> {
+  try {
+    const actor = await getPortalMemberActor();
+    if (!actor) return UNAUTHORIZED;
+    await throttle(actor, "meeting.post", 120, 600);
+    const meetingId = uuid(input?.meetingId, "meeting");
+    const kind = oneOf(input?.kind, ["note", "chat"] as const, "kind");
+    const body = longText(input?.body, kind === "chat" ? 1000 : 2000, kind === "chat" ? "Message" : "Note", true);
+    await inPortalTransaction(async (tx) => {
+      const meeting = await loadMeeting(tx, actor, meetingId);
+      if (kind === "chat" && meeting.status !== "live") throw new ActionError("Chat is open while the meeting is live.", "conflict");
+      if (kind === "note" && meeting.status !== "live" && meeting.status !== "ended") throw new ActionError("Notes can be taken once the meeting starts.", "conflict");
+      await tx.query("INSERT INTO portal_meeting_posts (meeting_id, kind, member_id, member_name, body) VALUES ($1, $2, $3, $4, $5)", [meetingId, kind, actor.memberId, actor.name, body]);
+    });
+    return { ok: true, data: null };
+  } catch (error) {
+    return handleActionError(error, "addMeetingPost");
+  }
+}
+
+/** Authors remove their own notes and messages; the host or the President can remove anyone's. */
+export async function deleteMeetingPostAction(input: { postId: string }): Promise<ActionResult<null>> {
+  try {
+    const actor = await getPortalMemberActor();
+    if (!actor) return UNAUTHORIZED;
+    await throttle(actor, "meeting.post", 120, 600);
+    const postId = uuid(input?.postId, "post");
+    await inPortalTransaction(async (tx) => {
+      const [post] = await tx.query<{ meeting_id: string; member_id: string | null }>("SELECT meeting_id, member_id FROM portal_meeting_posts WHERE id = $1", [postId]);
+      if (!post) throw new ActionError("That message could not be found.", "not_found");
+      const meeting = await loadMeeting(tx, actor, post.meeting_id);
+      if (post.member_id !== actor.memberId) mustRun(actor, meeting);
+      await tx.query("DELETE FROM portal_meeting_posts WHERE id = $1", [postId]);
+    });
+    return { ok: true, data: null };
+  } catch (error) {
+    return handleActionError(error, "deleteMeetingPost");
+  }
+}
