@@ -55,6 +55,7 @@ export default async function RoomPage({ params }: { params: Promise<{ id: strin
       <RoomClient
         meeting={meeting}
         canRun={canRun}
+        myId={actor.memberId}
         members={members}
         departments={departments}
         session={{ domain: session.domain, scriptUrl: session.scriptUrl, roomName: session.roomName, jwt: session.jwt, displayName: session.displayName, enforced: session.enforced }}
