@@ -152,9 +152,16 @@ export function JitsiRoom(props: JitsiProps) {
     })();
     const onUnload = () => leaveOnce();
     window.addEventListener("pagehide", onUnload);
+    // The local recorder posts a notice into the call's chat so everyone knows.
+    const onAnnounce = (event: Event) => {
+      const text = (event as CustomEvent<unknown>).detail;
+      if (typeof text === "string") api.current?.executeCommand("sendChatMessage", text);
+    };
+    window.addEventListener("codepatch:announce", onAnnounce);
     return () => {
       disposed = true;
       window.removeEventListener("pagehide", onUnload);
+      window.removeEventListener("codepatch:announce", onAnnounce);
       leaveOnce();
       api.current?.dispose();
       api.current = null;
