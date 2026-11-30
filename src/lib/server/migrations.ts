@@ -62,6 +62,8 @@ export const LATER_APP_TABLES = [
   "portal_resources",
   "portal_kudos",
   "portal_notifications",
+  // migration 13: member notes and chat inside a meeting
+  "portal_meeting_posts",
 ] as const;
 
 /** Every table this application creates, across all migrations. */
@@ -937,6 +939,36 @@ ALTER TABLE portal_referrals
   ADD COLUMN interview_open boolean NOT NULL DEFAULT false,
   ADD COLUMN guest_link_version integer NOT NULL DEFAULT 0,
   ADD COLUMN guest_link_expires_at timestamptz;
+`,
+  },
+  {
+    version: 13,
+    name: "portal_meeting_notes_and_chat",
+    sql: /* sql */ `
+-- Notes and chat inside a meeting, written by any member who can see it.
+CREATE TABLE portal_meeting_posts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  meeting_id uuid NOT NULL REFERENCES portal_meetings(id) ON DELETE CASCADE,
+  kind text NOT NULL CHECK (kind IN ('note', 'chat')),
+  member_id uuid REFERENCES members(id) ON DELETE SET NULL,
+  member_name text NOT NULL,
+  body text NOT NULL CHECK (length(btrim(body)) BETWEEN 1 AND 2000),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX portal_meeting_posts_idx ON portal_meeting_posts (meeting_id, created_at, id);
+ALTER TABLE portal_meeting_posts ENABLE ROW LEVEL SECURITY;
+
+DO $$
+DECLARE
+  api_role text;
+BEGIN
+  FOREACH api_role IN ARRAY ARRAY['anon', 'authenticated', 'service_role'] LOOP
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = api_role) THEN
+      EXECUTE format('REVOKE ALL ON TABLE portal_meeting_posts FROM %I', api_role);
+    END IF;
+  END LOOP;
+END;
+$$;
 `,
   },
 ];
