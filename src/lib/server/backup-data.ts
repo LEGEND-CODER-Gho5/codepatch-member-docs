@@ -92,7 +92,7 @@ const TABLE_ADDED_IN: Partial<Record<BackupTable, number>> = {
   portal_messages: 11,
 };
 
-/** Sequences whose position is saved, so restored IDs (CPS-####, history entries) never repeat. */
+/** Sequences whose position is saved, so restored IDs (KS-####, history entries) never repeat. */
 export const BACKUP_SEQUENCES = [
   "member_number_seq",
   "audit_logs_id_seq",

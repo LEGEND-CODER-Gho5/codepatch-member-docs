@@ -251,7 +251,7 @@ await test("a CA certificate with verification turned off produces a warning", (
 });
 
 await test("a multi-line PEM in an env file loads through the scripts' env loader", () => {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "cps-env-"));
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "klique-env-"));
   try {
     fs.writeFileSync(
       path.join(folder, ".env.test"),
@@ -442,7 +442,7 @@ function findOpenssl() {
 }
 
 function createTestCertificates(openssl) {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "cps-tls-"));
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "klique-tls-"));
   const run = (args) => {
     const result = spawnSync(openssl, args, { cwd: folder, encoding: "utf8" });
     if (result.status !== 0) throw new Error(`openssl ${args[0]} failed: ${result.stderr}`);

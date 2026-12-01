@@ -41,7 +41,8 @@ export const getSettings = cache(loadSettings);
 export async function getOrgInfo(): Promise<OrgInfo> {
   const settings = await getSettings();
   return {
-    organizationName: settings?.organization_name || DEFAULT_ORGANIZATION_NAME,
+    // Brand name is fixed in code so a stale value in the database can never show the old name.
+    organizationName: DEFAULT_ORGANIZATION_NAME,
     chapterName: settings?.chapter_name || DEFAULT_CHAPTER_NAME,
     adminDisplayName: settings?.admin_display_name || "Chapter Administrator",
   };

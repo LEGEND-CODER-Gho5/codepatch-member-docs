@@ -165,7 +165,7 @@ export function initials(name: string): string {
 }
 
 export function memberCode(memberNumber: number | string): string {
-  return `CPS-${memberNumber}`;
+  return `KS-${memberNumber}`;
 }
 
 /** A member's main department followed by any other departments, e.g. "Coding Department, Math Department". */

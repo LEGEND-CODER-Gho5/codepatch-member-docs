@@ -42,7 +42,7 @@ async function test(name, fn) {
 const project = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const guard = pathToFileURL(path.join(project, "scripts", "lib", "test-network-guard.mjs")).href;
 const GUARD_MARKER = "[network-guard] blocked"; // printed by the guard (not imported: it would patch this process)
-const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "cps-target-safety-"));
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "klique-target-safety-"));
 
 // Fake values used only by these tests.
 const FAKE_PASSWORD = "fake-Pa55word-not-real";

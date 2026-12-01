@@ -59,7 +59,7 @@ export function hmacTag(message: string, length = 32): string {
 /** Unguessable, stable room name for one meeting. */
 export function roomNameFor(meetingId: string): string {
   const tag = createHmac("sha256", roomSecret()).update(`klique-room:${meetingId}`).digest("hex").slice(0, 28);
-  return `cp-${tag}`;
+  return `ks-${tag}`;
 }
 
 function sign(payload: Record<string, unknown>, header: Record<string, unknown>, alg: "RS256" | "HS256"): string | null {

@@ -14,7 +14,7 @@ const OAK =
 const LEAF = "M0 -40 C16 -26 18 8 0 30 C-18 8 -16 -26 0 -40 Z";
 
 /** A soft highlight-to-shadow across each leaf (shared gradient in the garland's defs). */
-const SHEEN_ID = "cps-autumn-sheen";
+const SHEEN_ID = "klique-autumn-sheen";
 const SHEEN = `url(#${SHEEN_ID})`;
 
 function MapleLeaf({ color }: { color: string }) {

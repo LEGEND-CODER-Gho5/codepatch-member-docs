@@ -1,7 +1,7 @@
 import { cn } from "@/lib/cn";
 
 /**
- * The Verified seal: a round patch with stitching, like the chapter's "CP"
+ * The Verified seal: a round patch with stitching, like the chapter's "KS"
  * mark (a stitched patch), and a check. Used wherever a record has been
  * signed off by the administrator. Colors follow light and dark mode.
  */
