@@ -450,7 +450,7 @@ function createTestCertificates(openssl) {
   try {
     fs.writeFileSync(
       path.join(folder, "ca.cnf"),
-      "[req]\nprompt = no\ndistinguished_name = dn\nx509_extensions = v3_ca\n[dn]\nCN = Code Patch Test CA\n" +
+      "[req]\nprompt = no\ndistinguished_name = dn\nx509_extensions = v3_ca\n[dn]\nCN = Klique Test CA\n" +
         "[v3_ca]\nbasicConstraints = critical, CA:TRUE\nkeyUsage = critical, keyCertSign, cRLSign\nsubjectKeyIdentifier = hash\n",
     );
     fs.writeFileSync(path.join(folder, "server.cnf"), "[req]\nprompt = no\ndistinguished_name = dn\n[dn]\nCN = db-test\n");

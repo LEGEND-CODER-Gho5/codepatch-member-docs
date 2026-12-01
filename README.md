@@ -1,6 +1,6 @@
-# Code Patch STEM — Member Documentation System
+# Klique Stem — Member Documentation System
 
-A database-backed web application for the **Code Patch STEM SB Chapter**. Members keep their
+A database-backed web application for the **Klique Stem SB Chapter**. Members keep their
 **Member Documentation** and **Member — Volunteer Hours Record** (both reproduced from the chapter's official PDF) in one place;
 the chapter administrator manages members, every document, an append-only edit history, and real-time notifications.
 
@@ -249,7 +249,7 @@ the migration's objects would be created in that schema instead.
 Then run the full check. Every row should say `OK` or `INFO`; any `STOP` means do not run the migration:
 
 ```sql
--- Code Patch STEM: pre-flight check (read-only; it only reads system catalogs).
+-- Klique Stem: pre-flight check (read-only; it only reads system catalogs).
 -- Every row should say OK or INFO. Any STOP means: do not run the migration.
 with app_names(name) as (
   values
@@ -526,7 +526,7 @@ same passwords. Keep backup files private.
 | How | What you get |
 | --- | --- |
 | Admin → Backups → **Download full backup** / **Download spreadsheet** | A fresh file made from the live data (recorded in Edit History) |
-| Every night at about 3 AM New York time (Vercel schedule `daily-backup` in [`vercel.json`](vercel.json)), or **Back up now** | Saved in the private Blob store `codepatch-backups`; listed and downloadable on Admin → Backups |
+| Every night at about 3 AM New York time (Vercel schedule `daily-backup` in [`vercel.json`](vercel.json)), or **Back up now** | Saved in the private Blob store `klique-backups`; listed and downloadable on Admin → Backups |
 | `npm run db:backup -- --env-file .env.supabase.local` | A file in `./backups/` (git-ignored, never uploaded). Run this before risky changes such as a migration. |
 
 The schedule targets a private function (`src/app/api/scheduled-backup/route.ts`, trigger `schedule/v1beta`): only Vercel's

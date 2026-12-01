@@ -13,12 +13,12 @@ export async function GET() {
   if (!actor) return new NextResponse("Sign in to the member portal first.", { status: 401 });
   const now = Date.now();
   const events = await listCalendarEvents(actor, new Date(now - 30 * 86_400_000).toISOString(), new Date(now + 180 * 86_400_000).toISOString());
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Code Patch STEM//Member Portal//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Code Patch STEM"];
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Klique Stem//Member Portal//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Klique Stem"];
   for (const e of events) {
     const startsAt = new Date(e.startsAt);
     lines.push(
       "BEGIN:VEVENT",
-      `UID:${e.id}@codepatch-portal`,
+      `UID:${e.id}@klique-portal`,
       `DTSTAMP:${stamp(new Date())}`,
       `DTSTART:${stamp(startsAt)}`,
       `DTEND:${stamp(new Date(startsAt.getTime() + e.durationMinutes * 60_000))}`,
@@ -29,6 +29,6 @@ export async function GET() {
   }
   lines.push("END:VCALENDAR");
   return new NextResponse(lines.join("\r\n"), {
-    headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": 'attachment; filename="codepatch-calendar.ics"', "Cache-Control": "no-store" },
+    headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": 'attachment; filename="klique-calendar.ics"', "Cache-Control": "no-store" },
   });
 }

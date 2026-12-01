@@ -1,13 +1,13 @@
 import type { DocumentType } from "./types";
 
 /**
- * Wording reproduced verbatim from "CODE PATCH STEM- Member Documentation.pdf".
+ * Wording reproduced verbatim from "KLIQUE STEM- Member Documentation.pdf".
  * The PDF is the source of truth — do not edit these strings.
  */
 export const PDF_TEXT = {
-  heading: "CODE PATCH STEM",
+  heading: "KLIQUE STEM",
   certification:
-    "I certify that the volunteer activities and hours listed above accurately represent the member's contributions to Code Patch STEM, subject to supervisor verification.",
+    "I certify that the volunteer activities and hours listed above accurately represent the member's contributions to Klique Stem, subject to supervisor verification.",
   memberDocumentation: {
     title: "Member Documentation",
     memberName: "Member Name:",
@@ -43,7 +43,7 @@ export const PDF_TEXT = {
 } as const;
 
 /** Default organization values exactly as printed in the PDF. */
-export const DEFAULT_ORGANIZATION_NAME = "Code Patch STEM";
+export const DEFAULT_ORGANIZATION_NAME = "Klique Stem";
 export const DEFAULT_CHAPTER_NAME = "SB Chapter";
 
 /**

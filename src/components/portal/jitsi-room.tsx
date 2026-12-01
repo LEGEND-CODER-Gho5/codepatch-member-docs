@@ -157,11 +157,11 @@ export function JitsiRoom(props: JitsiProps) {
       const text = (event as CustomEvent<unknown>).detail;
       if (typeof text === "string") api.current?.executeCommand("sendChatMessage", text);
     };
-    window.addEventListener("codepatch:announce", onAnnounce);
+    window.addEventListener("klique:announce", onAnnounce);
     return () => {
       disposed = true;
       window.removeEventListener("pagehide", onUnload);
-      window.removeEventListener("codepatch:announce", onAnnounce);
+      window.removeEventListener("klique:announce", onAnnounce);
       leaveOnce();
       api.current?.dispose();
       api.current = null;

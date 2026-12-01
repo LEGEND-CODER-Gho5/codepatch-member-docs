@@ -145,8 +145,8 @@ export async function renderDocumentPdf(model: ExportModel, fonts: PdfFonts): Pr
   doc.setTitle(model.fileTitle);
   doc.setAuthor(model.author);
   doc.setSubject(model.title);
-  doc.setCreator("Code Patch STEM member portal");
-  doc.setProducer("Code Patch STEM member portal");
+  doc.setCreator("Klique Stem member portal");
+  doc.setProducer("Klique Stem member portal");
   doc.setCreationDate(new Date());
 
   const s = new Sheet(doc, f);

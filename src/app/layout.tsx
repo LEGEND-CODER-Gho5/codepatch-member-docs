@@ -60,10 +60,10 @@ const playfair = Playfair_Display({
 
 export const metadata: Metadata = {
   title: {
-    default: "Code Patch STEM — Member Documentation",
-    template: "%s · Code Patch STEM",
+    default: "Klique Stem — Member Documentation",
+    template: "%s · Klique Stem",
   },
-  description: "Member documentation and volunteer-hours records for the Code Patch STEM SB Chapter.",
+  description: "Member documentation and volunteer-hours records for the Klique Stem SB Chapter.",
   robots: { index: false, follow: false },
 };
 

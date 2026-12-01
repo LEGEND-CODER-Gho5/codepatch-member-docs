@@ -24,8 +24,8 @@ export async function GET(request: Request) {
   const stream = await openSavedBackup(pathname);
   if (!stream) return new Response("Backup not found.", { status: 404, headers: { "Cache-Control": "no-store" } });
 
-  // e.g. code-patch-stem-backup-2026-11-27-080012Z.json (calendar day in New York, time in UTC as in the stored name)
-  const filename = `code-patch-stem-backup-${ISO_DAY_IN_NEW_YORK.format(date)}-${pathname.slice(17, 24)}.json`;
+  // e.g. klique-stem-backup-2026-11-27-080012Z.json (calendar day in New York, time in UTC as in the stored name)
+  const filename = `klique-stem-backup-${ISO_DAY_IN_NEW_YORK.format(date)}-${pathname.slice(17, 24)}.json`;
   await recordBackupDownload(guard.actor, "Downloaded a saved backup", { backup: pathname });
   return new Response(stream, { headers: downloadHeaders(filename, "application/json") });
 }

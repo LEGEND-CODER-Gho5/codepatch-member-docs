@@ -20,7 +20,7 @@ import { createHmac, createSign } from "node:crypto";
  *   JITSI_KID          JaaS API key id (the "kid" header).
  *   JITSI_PRIVATE_KEY  JaaS private key (PEM; "\n" escapes are accepted).
  *   JITSI_JWT_SECRET   For a self-hosted Jitsi with token auth: HS256 shared secret.
- *   JITSI_APP_SECRET   Optional app id for self-hosted token auth (defaults to "codepatch").
+ *   JITSI_APP_SECRET   Optional app id for self-hosted token auth (defaults to "klique").
  *   MEETING_ROOM_SECRET  Secret for room names. Falls back to JITSI_JWT_SECRET, then a dev-only value.
  */
 
@@ -58,7 +58,7 @@ export function hmacTag(message: string, length = 32): string {
 
 /** Unguessable, stable room name for one meeting. */
 export function roomNameFor(meetingId: string): string {
-  const tag = createHmac("sha256", roomSecret()).update(`codepatch-room:${meetingId}`).digest("hex").slice(0, 28);
+  const tag = createHmac("sha256", roomSecret()).update(`klique-room:${meetingId}`).digest("hex").slice(0, 28);
   return `cp-${tag}`;
 }
 
@@ -108,7 +108,7 @@ export function createJitsiSession(meetingId: string, person: JitsiPerson): Jits
     );
   } else if (process.env.JITSI_JWT_SECRET) {
     // Self-hosted Jitsi with token authentication: HS256.
-    const app = process.env.JITSI_APP_SECRET?.trim() || "codepatch";
+    const app = process.env.JITSI_APP_SECRET?.trim() || "klique";
     jwt = sign(
       { aud: app, iss: app, sub: domain, room: roomName, iat: now, nbf: now - 10, exp: now + 3 * 3600, moderator: person.moderator, context: { user } },
       {},

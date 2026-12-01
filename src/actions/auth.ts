@@ -173,7 +173,7 @@ export async function changeMemberPasswordAction(input: {
     if (next.length > 200) return fail("Your new password must be 200 characters or fewer.", "invalid");
     if (next !== input.confirmPassword) return fail("The two new passwords do not match.", "invalid");
     if (next === current) return fail("Choose a password that is different from your current one.", "invalid");
-    if (/^(.)\1+$/.test(next) || /^(?:0?123456789?0?|password\d*|codepatch\w*)$/i.test(next)) {
+    if (/^(.)\1+$/.test(next) || /^(?:0?123456789?0?|password\d*|klique\w*)$/i.test(next)) {
       return fail("That password is too easy to guess. Try a short phrase only you would know.", "invalid");
     }
     // Never the shared chapter password (everyone in the chapter knows it) or the administrator password.
