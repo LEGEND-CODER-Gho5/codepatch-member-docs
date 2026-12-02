@@ -117,7 +117,7 @@ export function LiveIndicator({ tone = "light", className }: { tone?: "light" | 
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 text-[11.5px] font-medium",
+        "inline-flex items-center gap-1.5 font-mono text-[10.5px] font-medium tracking-[0.08em] uppercase",
         tone === "dark" ? "text-zinc-400" : "text-zinc-500",
         className,
       )}
@@ -127,7 +127,7 @@ export function LiveIndicator({ tone = "light", className }: { tone?: "light" | 
         aria-hidden
         className={cn(
           "size-1.5 rounded-full",
-          current === "live" ? "bg-emerald-500" : current === "connecting" ? "bg-amber-400" : "bg-zinc-400",
+          current === "live" ? "live-ping bg-sprout-green" : current === "connecting" ? "bg-amber-400" : "bg-zinc-400",
         )}
       />
       {label}

@@ -12,7 +12,7 @@ export async function GET(request: Request) {
 
   const { backup, json } = await makeFullBackup("download");
   const body = Buffer.from(json, "utf8");
-  const filename = `klique-stem-backup-${todayInAppTimeZone()}.json`;
+  const filename = `sprout2stem-backup-${todayInAppTimeZone()}.json`;
   await recordBackupDownload(guard.actor, "Downloaded a full backup", {
     file: filename,
     size: body.length,

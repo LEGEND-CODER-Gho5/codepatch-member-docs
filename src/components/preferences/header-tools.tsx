@@ -23,7 +23,7 @@ function useDarkShown(): boolean {
 
 function iconButton(tone: "light" | "dark") {
   return cn(
-    "inline-flex size-8 items-center justify-center rounded-md transition-colors [&_svg]:size-[18px]",
+    "inline-flex size-8 items-center justify-center rounded-full transition-colors [&_svg]:size-[18px]",
     tone === "dark" ? "text-zinc-300 hover:bg-white/5 hover:text-white" : "text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-900",
   );
 }

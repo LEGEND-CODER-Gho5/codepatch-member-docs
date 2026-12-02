@@ -70,11 +70,11 @@ export function NotificationBell({ unread, notifications }: { unread: number; no
         onClick={() => setOpen((value) => !value)}
         aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
         aria-expanded={open}
-        className="relative inline-flex size-9 items-center justify-center rounded-md border border-zinc-200 bg-surface text-zinc-600 transition-colors hover:border-zinc-300 hover:text-zinc-900 aria-expanded:bg-zinc-50"
+        className="relative inline-flex size-9 items-center justify-center rounded-full border border-zinc-200 bg-surface text-zinc-600 transition-colors hover:border-zinc-300 hover:text-zinc-900 aria-expanded:bg-zinc-50"
       >
         <Bell className="size-[18px]" />
         {unread > 0 && (
-          <span className="tabular absolute -top-1.5 -right-1.5 min-w-[18px] rounded-full bg-accent px-1 text-center text-[10.5px] leading-[18px] font-semibold text-white ring-2 ring-surface">
+          <span className="tabular absolute -top-1.5 -right-1.5 min-w-[18px] rounded-full bg-sprout-lime px-1 text-center text-[10.5px] leading-[18px] font-semibold text-sprout-ink ring-2 ring-surface">
             {unread > 99 ? "99+" : unread}
           </span>
         )}

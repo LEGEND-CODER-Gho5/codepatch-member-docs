@@ -3,25 +3,17 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { exitSiteAction } from "@/actions/auth";
 import { Wordmark } from "@/components/brand";
+import { FloatingBar, navPillStyles } from "@/components/floating-bar";
 import { LiveIndicator } from "@/components/realtime";
 import { buttonStyles } from "@/components/ui/button";
 import { HeaderTools } from "@/components/preferences/header-tools";
-import { SeasonRibbon } from "@/components/season/season-icons";
 import { CompactTitle } from "@/components/ui/large-title";
-import { cn } from "@/lib/cn";
 import type { Viewer } from "@/lib/server/auth";
 import type { OrgInfo } from "@/lib/types";
 
 function HeaderLink({ href, active, children }: { href: string; active?: boolean; children: ReactNode }) {
   return (
-    <Link
-      href={href}
-      aria-current={active ? "page" : undefined}
-      className={cn(
-        "rounded-md px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors",
-        active ? "bg-white/10 text-white" : "text-zinc-400 hover:bg-white/5 hover:text-white",
-      )}
-    >
+    <Link href={href} aria-current={active ? "page" : undefined} className={navPillStyles(active)}>
       {children}
     </Link>
   );
@@ -54,18 +46,18 @@ export function SiteHeader({
   );
 
   return (
-    <header className="theme-fixed sticky top-0 z-30 border-b border-black/40 bg-charcoal-950 print:hidden">
-      <div className="mx-auto flex h-14 max-w-[1440px] items-center gap-5 px-4 sm:px-6">
-        <Link href="/directory" className="min-w-0 rounded-md">
+    <FloatingBar className="max-w-[1464px]">
+      <div className="flex h-14 items-center gap-4 pr-2 pl-3 sm:pl-4">
+        <Link href="/directory" className="min-w-0 rounded-full">
           {/* Once the page title scrolls away, it takes the wordmark's place in this bar. */}
           <CompactTitle titleClassName="text-white">
             <Wordmark organizationName={org.organizationName} subtitle="Member Documentation" tone="light" />
           </CompactTitle>
         </Link>
-        <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Primary" className="hidden items-center gap-0.5 md:flex">
           {links}
         </nav>
-        <div className="ml-auto flex items-center gap-2.5">
+        <div className="ml-auto flex items-center gap-2">
           {live && <LiveIndicator tone="dark" className="mr-1 hidden sm:inline-flex" />}
           <HeaderTools tone="dark" />
           {viewer.admin ? (
@@ -87,10 +79,9 @@ export function SiteHeader({
           </form>
         </div>
       </div>
-      <nav aria-label="Primary" className="flex gap-1 overflow-x-auto border-t border-white/5 px-3 py-1.5 md:hidden">
+      <nav aria-label="Primary" className="flex gap-1 overflow-x-auto border-t border-white/[0.07] px-2.5 pt-1.5 pb-2 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
         {links}
       </nav>
-      <SeasonRibbon />
-    </header>
+    </FloatingBar>
   );
 }

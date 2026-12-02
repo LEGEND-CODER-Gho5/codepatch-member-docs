@@ -211,7 +211,7 @@ export function CommandPalette({ onAddMember }: { onAddMember: () => void }) {
         type="button"
         onClick={show}
         aria-label="Search members and pages"
-        className="flex h-8 items-center gap-2 rounded-md border border-zinc-200 bg-surface px-2 text-[13px] text-zinc-500 transition-colors hover:border-zinc-300 hover:text-zinc-800 sm:w-56 sm:px-2.5"
+        className="flex h-8 items-center gap-2 rounded-full border border-zinc-200 bg-surface px-3 text-[13px] text-zinc-500 transition-colors hover:border-zinc-300 hover:text-zinc-800 sm:w-56 sm:px-2.5"
       >
         <Search className="size-4 shrink-0" />
         <span className="hidden flex-1 text-left sm:inline">Search</span>

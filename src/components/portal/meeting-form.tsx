@@ -123,7 +123,7 @@ export function MeetingFormDialog({
           </Field>
         </div>
         <p className="flex items-center gap-2 rounded-md bg-zinc-50 px-3 py-2 text-[12.5px] text-zinc-600">
-          <Video className="size-4 shrink-0" /> A private video room is created for you automatically. Just press Start when it's time.
+          <Video className="size-4 shrink-0" /> A private video room is created for you automatically. Just press Start when it&apos;s time.
         </p>
 
         <button type="button" className="inline-flex items-center gap-1 text-[13px] font-medium text-brand-700 hover:underline" aria-expanded={showMore} onClick={() => setShowMore((v) => !v)}>

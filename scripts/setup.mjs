@@ -29,7 +29,7 @@ const site = generate(3);
 const admin = generate(4);
 
 const block = `
-# --- Klique Stem member documentation ---------------------------------
+# --- Sprout2STEM member documentation ----------------------------------
 # Initial credentials. Used ONCE to initialize the database (stored only as
 # scrypt hashes). Change them afterwards in Admin -> Settings.
 INITIAL_SITE_PASSWORD=${site}

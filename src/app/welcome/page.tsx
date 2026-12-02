@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { acceptRulesAction, exitSiteAction } from "@/actions/auth";
 import { AcceptRulesForm } from "@/components/accept-rules-form";
 import { Wordmark } from "@/components/brand";
+import { FloatingBar } from "@/components/floating-bar";
 import { RulesText } from "@/components/rules-text";
 import { buttonStyles, ButtonLink } from "@/components/ui/button";
 import { SeasonFlourish } from "@/components/season/season-icons";
@@ -30,9 +31,9 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
   const mustAccept = viewer.rulesPending;
 
   return (
-    <div className="min-h-dvh bg-zinc-50">
-      <header className="border-b border-black/40 bg-charcoal-950">
-        <div className="mx-auto flex h-14 max-w-[760px] items-center justify-between gap-4 px-4">
+    <div className="min-h-dvh">
+      <FloatingBar className="max-w-[784px]">
+        <div className="flex h-14 items-center justify-between gap-4 pr-2 pl-3 sm:pl-4">
           <Wordmark organizationName={org.organizationName} subtitle="Member Documentation" tone="light" />
           <form action={exitSiteAction}>
             <button type="submit" className={buttonStyles({ variant: "dark", size: "sm" })}>
@@ -41,13 +42,13 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
             </button>
           </form>
         </div>
-      </header>
+      </FloatingBar>
 
-      <main className="mx-auto max-w-[760px] px-4 pt-10 pb-16">
-        <p className="text-[13px] font-medium text-brand-700">
-          {org.organizationName}, {org.chapterName}
+      <main className="mx-auto max-w-[760px] px-4 pt-12 pb-16">
+        <p className="eyebrow">
+          {org.organizationName} · {org.chapterName}
         </p>
-        <h1 data-large-title="Welcome" className="season-display mt-1.5 font-serif text-[32px] leading-[1.15] font-medium tracking-[-0.01em] text-zinc-950">
+        <h1 data-large-title="Welcome" className="display-title mt-4 text-[36px] leading-[1.06] text-zinc-950 sm:text-[44px]">
           Welcome to the member portal
           <SeasonFlourish />
         </h1>
@@ -58,22 +59,17 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
         </p>
 
         <section aria-labelledby="guide" className="mt-10">
-          <h2 id="guide" className="text-[18px] font-semibold text-zinc-950">
+          <h2 id="guide" className="font-serif text-[22px] font-semibold tracking-[-0.02em] text-zinc-950 [font-variation-settings:'SOFT'_100]">
             How to use the portal
           </h2>
-          <ol className="mt-4 space-y-4">
+          <ol className="mt-4 grid gap-2.5">
             {PORTAL_GUIDE.map((step, index) => (
-              <li key={step.title} className="flex gap-4">
-                <span
-                  aria-hidden
-                  className="tabular flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-brand-400 text-[14px] font-semibold text-brand-800"
-                >
-                  {index + 1}
-                </span>
-                <div className="pt-1">
-                  <p className="text-[15px] font-semibold text-zinc-900">{step.title}</p>
-                  <p className="mt-0.5 text-[14px] leading-relaxed text-zinc-600">{step.body}</p>
-                </div>
+              <li key={step.title} className="spot rise rounded-2xl border border-zinc-200 bg-surface/90 px-5 py-4 shadow-panel">
+                <p className="font-mono text-[10px] font-medium tracking-[0.12em] text-brand-700 uppercase">
+                  Step {String(index + 1).padStart(2, "0")}
+                </p>
+                <p className="mt-1 font-serif text-[16px] font-semibold text-zinc-950">{step.title}</p>
+                <p className="mt-0.5 text-[14px] leading-relaxed text-zinc-600">{step.body}</p>
               </li>
             ))}
           </ol>
@@ -81,19 +77,19 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
 
         <section aria-labelledby="policies" className="mt-12">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="policies" className="text-[18px] font-semibold text-zinc-950">
+            <h2 id="policies" className="font-serif text-[22px] font-semibold tracking-[-0.02em] text-zinc-950 [font-variation-settings:'SOFT'_100]">
               Policies and procedures
             </h2>
             {settings.site_rules_updated_at && (
               <p className="text-[12.5px] text-zinc-500">Updated {formatDateLong(settings.site_rules_updated_at)}</p>
             )}
           </div>
-          <div className="mt-4 rounded-lg border border-zinc-200 bg-surface px-6 py-5">
+          <div className="spot rise mt-4 rounded-2xl border border-zinc-200 bg-surface/95 px-6 py-5 shadow-panel">
             <RulesText text={effectiveRules(settings.site_rules)} />
           </div>
         </section>
 
-        <section aria-label="Agreement" className="mt-8 rounded-lg border border-brand-200 bg-brand-50/70 px-6 py-5">
+        <section aria-label="Agreement" className="mt-8 rounded-2xl border border-brand-200 bg-brand-50/90 px-6 py-5">
           {mustAccept ? (
             <AcceptRulesForm action={acceptRulesAction} version={settings.site_rules_version} next={next} />
           ) : (

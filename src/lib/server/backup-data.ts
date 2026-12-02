@@ -16,8 +16,10 @@
  * scripts can load it directly with Node.js.
  */
 
-export const BACKUP_FORMAT = "klique-member-docs-backup";
+export const BACKUP_FORMAT = "sprout2stem-member-docs-backup";
 export const BACKUP_FORMAT_VERSION = 1;
+/** Format names used before the organization was renamed; backups saved under them still restore. */
+export const LEGACY_BACKUP_FORMATS: readonly string[] = ["klique-member-docs-backup", "codepatch-member-docs-backup"];
 
 /**
  * Tables in a backup, parents before children: the order a restore inserts
@@ -55,6 +57,8 @@ export const BACKUP_TABLES = [
   "portal_resources",
   "portal_kudos",
   "portal_messages",
+  // Notes and chat inside a meeting (migration 13).
+  "portal_meeting_posts",
 ] as const;
 export type BackupTable = (typeof BACKUP_TABLES)[number];
 
@@ -90,9 +94,10 @@ const TABLE_ADDED_IN: Partial<Record<BackupTable, number>> = {
   portal_resources: 11,
   portal_kudos: 11,
   portal_messages: 11,
+  portal_meeting_posts: 13,
 };
 
-/** Sequences whose position is saved, so restored IDs (KS-####, history entries) never repeat. */
+/** Sequences whose position is saved, so restored IDs (S2S-####, history entries) never repeat. */
 export const BACKUP_SEQUENCES = [
   "member_number_seq",
   "audit_logs_id_seq",
@@ -132,6 +137,7 @@ const ROW_ORDER: Record<BackupTable, string> = {
   portal_resources: "id",
   portal_kudos: "id",
   portal_messages: "id",
+  portal_meeting_posts: "id",
 };
 
 export type BackupRow = Record<string, unknown>;
@@ -235,7 +241,8 @@ export function validateBackup(value: unknown, migrations: readonly BackupMigrat
   };
   if (!value || typeof value !== "object" || Array.isArray(value)) fail("it is not a JSON object");
   const backup = value as Partial<BackupFile>;
-  if (backup.format !== BACKUP_FORMAT && (backup.format as string) !== "codepatch-member-docs-backup") fail("it was not made by this portal");
+  const format: unknown = backup.format;
+  if (format !== BACKUP_FORMAT && !(typeof format === "string" && LEGACY_BACKUP_FORMATS.includes(format))) fail("it was not made by this portal");
   if (backup.formatVersion !== BACKUP_FORMAT_VERSION) {
     fail(`it uses backup format ${String(backup.formatVersion)}, and this version of the portal reads format ${BACKUP_FORMAT_VERSION}`);
   }

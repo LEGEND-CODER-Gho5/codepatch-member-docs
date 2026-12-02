@@ -1,8 +1,8 @@
 {
-  "name": "klique-member-docs",
+  "name": "sprout2stem-member-docs",
   "version": "1.0.0",
   "private": true,
-  "description": "Klique Stem (SB Chapter) member documentation management system",
+  "description": "Sprout2STEM (SB Chapter) member documentation management system",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

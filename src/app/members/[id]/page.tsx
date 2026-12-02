@@ -55,15 +55,15 @@ export default async function MemberWorkspacePage({
     <div className="min-h-dvh">
       <SiteHeader org={org} viewer={viewer} current="workspace" live />
       <LiveRefresh scopes={["member", "directory"]} memberId={id} />
-      <div className="border-b border-zinc-200 bg-surface print:hidden">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <Avatar name={member.fullName} className="size-10 text-[13px]" />
+      <div className="print:hidden">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 pt-8 pb-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3.5">
+            <Avatar name={member.fullName} className="size-12 text-[14px]" />
             <div className="min-w-0">
-              <h1 data-large-title={member.fullName} className="season-display truncate font-serif text-[24px] leading-tight font-medium tracking-[-0.01em] text-zinc-950 sm:text-[26px]">
+              <h1 data-large-title={member.fullName} className="display-title truncate text-[28px] leading-tight text-zinc-950 sm:text-[34px]">
                 {greeting()}, {firstName}
               </h1>
-              <p className="mt-0.5 truncate text-[12.5px] text-zinc-500">
+              <p className="mt-1 truncate text-[12.5px] text-zinc-500">
                 {member.positionName} · {formatDepartments(member.departmentName, member.otherDepartmentNames)} · <span className="font-mono">{member.memberCode}</span>
               </p>
             </div>

@@ -84,7 +84,7 @@ async function runBackup(flags, options) {
   } finally {
     await db.close().catch(() => undefined);
   }
-  const out = path.resolve(options.out ?? path.join("backups", `klique-stem-backup-${backup.createdAt.replace(/[:.]/g, "-")}.json`));
+  const out = path.resolve(options.out ?? path.join("backups", `sprout2stem-backup-${backup.createdAt.replace(/[:.]/g, "-")}.json`));
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, JSON.stringify(backup), { encoding: "utf8", flag: "wx" });
   describe(backup);

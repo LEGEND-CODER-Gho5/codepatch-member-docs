@@ -34,11 +34,11 @@ export default async function MemberLoginPage({ params }: { params: Promise<{ id
             <ArrowLeft className="size-4" />
             Back to directory
           </Link>
-          <div className="rounded-lg border border-zinc-200 bg-surface shadow-panel">
+          <div className="spot rise rounded-[22px] border border-zinc-200 bg-surface/90 shadow-raised">
             <div className="flex items-center gap-3 border-b border-zinc-200 px-6 py-5">
               <Avatar name={member.fullName} className="size-10 text-[13px]" />
               <div className="min-w-0">
-                <h1 className="truncate text-[16px] font-semibold text-zinc-950">{member.fullName}</h1>
+                <h1 className="truncate font-serif text-[18px] font-semibold tracking-[-0.01em] text-zinc-950">{member.fullName}</h1>
                 <p className="truncate text-[12.5px] text-zinc-500">
                   {member.positionName} · {formatDepartments(member.departmentName, member.otherDepartmentNames)}
                 </p>

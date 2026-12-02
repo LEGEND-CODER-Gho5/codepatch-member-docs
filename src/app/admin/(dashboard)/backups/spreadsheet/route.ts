@@ -11,7 +11,7 @@ export async function GET(request: Request) {
   if ("response" in guard) return guard.response;
 
   const workbook = await buildSpreadsheetExport();
-  const filename = `klique-stem-data-${todayInAppTimeZone()}.xlsx`;
+  const filename = `sprout2stem-data-${todayInAppTimeZone()}.xlsx`;
   await recordBackupDownload(guard.actor, "Downloaded the spreadsheet export", { file: filename, size: workbook.length });
   return new Response(new Uint8Array(workbook), {
     headers: downloadHeaders(filename, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", workbook.length),

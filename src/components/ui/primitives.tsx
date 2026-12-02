@@ -19,7 +19,7 @@ export function Badge({ tone = "neutral", children, className }: { tone?: Tone; 
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-[4px] px-1.5 py-px text-[11.5px] font-medium whitespace-nowrap ring-1 ring-inset",
+        "inline-flex items-center gap-1 rounded-full px-2 py-px text-[11.5px] font-medium whitespace-nowrap ring-1 ring-inset",
         toneStyles[tone],
         className,
       )}
@@ -64,12 +64,17 @@ export function Panel({
   className?: string;
   bodyClassName?: string;
 }) {
+  // A Sprout2STEM card: rises in as the page opens and lights up under the pointer (globals.css).
   return (
-    <section className={cn("rounded-lg border border-zinc-200 bg-surface shadow-panel", className)}>
+    <section className={cn("spot rise rounded-lg border border-zinc-200 bg-surface shadow-panel", className)}>
       {(title || actions) && (
         <header className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-200 px-4 py-3">
           <div className="min-w-0">
-            {title && <h2 className="text-[13.5px] font-semibold text-zinc-900">{title}</h2>}
+            {title && (
+              <h2 className="font-serif text-[15px] font-semibold tracking-[-0.01em] text-zinc-950 [font-variation-settings:'SOFT'_100]">
+                {title}
+              </h2>
+            )}
             {description && <p className="mt-0.5 text-[12.5px] text-zinc-500">{description}</p>}
           </div>
           {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
@@ -94,26 +99,26 @@ export function PageHeader({
   actions?: ReactNode;
   /** Plain text the top bar shows once the title scrolls away (defaults to the title when it is text). */
   compactTitle?: string;
-  /** The serif headline of a home page (Overview), in the typeface of the chapter's official forms. */
+  /** The large headline of a home page (Overview), in the Sprout2STEM headline style. */
   display?: boolean;
 }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        {eyebrow && <div className="mb-1 text-[12px] font-medium text-zinc-500">{eyebrow}</div>}
+        {eyebrow && <div className={typeof eyebrow === "string" ? "eyebrow mb-2.5" : "mb-2"}>{eyebrow}</div>}
         {/* Large on phones, like an iPhone app's title; it moves into the top bar as you scroll (CompactTitle). */}
         <h1
           data-large-title={compactTitle ?? (typeof title === "string" ? title : undefined)}
           className={
             display
-              ? "season-display font-serif text-[30px] leading-[1.15] font-medium tracking-[-0.01em] text-zinc-950 sm:text-[34px]"
-              : "season-display text-[28px] leading-tight font-bold tracking-[-0.015em] text-zinc-950 sm:text-[21px] sm:font-semibold sm:tracking-[-0.01em]"
+              ? "display-title text-[32px] leading-[1.08] text-zinc-950 sm:text-[40px]"
+              : "display-title text-[28px] leading-tight text-zinc-950 sm:text-[26px]"
           }
         >
           {title}
           {display && <SeasonFlourish />}
         </h1>
-        {description && <p className={display ? "mt-2.5 max-w-2xl text-[15px] leading-relaxed text-zinc-600" : "mt-1 max-w-2xl text-[13.5px] text-zinc-600"}>{description}</p>}
+        {description && <p className={display ? "mt-3 max-w-2xl text-[15.5px] leading-relaxed text-zinc-600" : "mt-1.5 max-w-2xl text-[14px] text-zinc-600"}>{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

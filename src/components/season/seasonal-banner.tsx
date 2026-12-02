@@ -25,13 +25,13 @@ export function SeasonalBanner({ season, message }: { season: Season; message: s
       data-season=""
       aria-label={season.title}
       className={cn(
-        "relative mb-6 overflow-hidden rounded-lg border bg-surface shadow-panel print:hidden",
+        "rise relative mb-6 overflow-hidden rounded-2xl border bg-surface/95 shadow-panel print:hidden",
         season.id === "winter" ? "border-sky-200" : "border-amber-200",
       )}
     >
       <div className="flex flex-col-reverse sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1 px-5 pt-1 pb-5 sm:py-5">
-          <p className="season-display font-serif text-[24px] leading-tight font-medium tracking-[-0.01em] text-zinc-950">{season.title}</p>
+          <p className="display-title font-serif text-[24px] leading-tight font-medium tracking-[-0.01em] text-zinc-950">{season.title}</p>
           <p className="mt-1.5 max-w-xl text-[14px] leading-relaxed text-zinc-600">{message}</p>
         </div>
         <SeasonGarland

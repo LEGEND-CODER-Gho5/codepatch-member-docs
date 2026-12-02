@@ -271,7 +271,7 @@ export function LiveClock({ tone = "light", className }: { tone?: "light" | "dar
         aria-expanded={open}
         aria-label={now ? `Time in ${label}: ${formatClock(at, zone, hour24, false)}. Change time zone` : "Clock. Change time zone"}
         className={cn(
-          "flex h-8 items-center gap-2 rounded-md px-2 text-[13px] transition-colors",
+          "flex h-8 items-center gap-2 rounded-full px-2.5 text-[13px] transition-colors",
           tone === "dark" ? "text-zinc-300 hover:bg-white/5 hover:text-white" : "text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-900",
         )}
       >

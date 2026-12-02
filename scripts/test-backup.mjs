@@ -218,7 +218,7 @@ await check("Restoring into an empty database recreates every table and row exac
 await check("Sequence positions are restored (no member ID or history ID is reused)", async () => {
   assert.deepEqual((await snapshot(target)).sequences, (await snapshot(source)).sequences);
   const [next] = await target.query("SELECT nextval('member_number_seq')::int AS n");
-  assert.equal(next.n, 1004, "KS-1003 belonged to a deleted member, so the next member is KS-1004");
+  assert.equal(next.n, 1004, "S2S-1003 belonged to a deleted member, so the next member is S2S-1004");
 });
 
 await check("The restored database has the current schema and works", async () => {

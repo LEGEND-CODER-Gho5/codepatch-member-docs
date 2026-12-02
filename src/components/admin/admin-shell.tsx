@@ -69,15 +69,15 @@ function Navigation({ unread, onNavigate }: { unread: number; onNavigate?: () =>
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "group relative flex items-center gap-2.5 rounded-md px-2.5 py-[7px] text-[13px] font-medium transition-colors",
-              active ? "bg-white/[0.07] text-white" : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100",
+              "group relative flex items-center gap-2.5 rounded-full px-3 py-[7px] text-[13px] font-medium transition-colors",
+              active ? "bg-sprout-green/[0.16] text-white" : "text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100",
             )}
           >
-            {active && <span aria-hidden className="season-nav-bar absolute top-1.5 bottom-1.5 -left-3 w-[3px] rounded-r bg-brand-400" />}
-            <Icon className={cn("size-4 shrink-0", active ? "season-nav-icon text-brand-300" : "text-zinc-500 group-hover:text-zinc-300")} />
+            {active && <span aria-hidden className="season-nav-bar absolute top-2 bottom-2 -left-3 w-[3px] rounded-r bg-sprout-lime" />}
+            <Icon className={cn("size-4 shrink-0", active ? "season-nav-icon text-sprout-lime" : "text-zinc-500 group-hover:text-zinc-300")} />
             <span className="flex-1 truncate">{item.label}</span>
             {item.href === "/admin/notifications" && unread > 0 && (
-              <span className="tabular rounded-full bg-brand-500 px-1.5 text-[11px] leading-[18px] font-semibold text-white">
+              <span className="tabular rounded-full bg-sprout-lime px-1.5 text-[11px] leading-[18px] font-semibold text-sprout-ink">
                 {unread > 99 ? "99+" : unread}
               </span>
             )}
@@ -97,7 +97,7 @@ function SidebarContent({ org, adminName, unread, onNavigate }: { org: OrgInfo; 
         </Link>
       </div>
       <div className="flex-1 overflow-y-auto px-3">
-        <p className="mb-2 px-2.5 text-[12px] font-medium text-zinc-500">Manage</p>
+        <p className="mb-2 px-3 font-mono text-[10px] font-medium tracking-[0.12em] text-zinc-500 uppercase">Manage</p>
         <Navigation unread={unread} onNavigate={onNavigate} />
       </div>
       <div className="space-y-3 border-t border-white/[0.06] px-5 py-4">
@@ -162,14 +162,14 @@ export function AdminShell({
     <AdminUIContext.Provider value={{ openAddMember, departments, positions }}>
       <LiveRefresh scopes={["directory", "member", "admin"]} />
       <div className="min-h-dvh lg:pl-[248px] print:pl-0">
-        <aside className="theme-fixed fixed inset-y-0 left-0 z-40 hidden w-[248px] border-r border-black/40 bg-charcoal-950 lg:block print:hidden">
+        <aside className="theme-fixed fixed inset-y-0 left-0 z-40 hidden w-[248px] border-r border-white/[0.07] bg-charcoal-950/95 bg-[radial-gradient(120%_50%_at_0%_0%,rgba(47,216,112,0.14),transparent_60%)] lg:block print:hidden">
           <SidebarContent org={org} adminName={org.adminDisplayName} unread={unread} />
         </aside>
 
         {drawerOpen && (
           <div className="fixed inset-0 z-50 lg:hidden print:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
             <div className="absolute inset-0 bg-charcoal-950/50" onClick={() => setDrawerOpen(false)} />
-            <div className="theme-fixed absolute inset-y-0 left-0 w-[264px] bg-charcoal-950 shadow-raised">
+            <div className="theme-fixed absolute inset-y-0 left-0 w-[264px] bg-charcoal-950 bg-[radial-gradient(120%_50%_at_0%_0%,rgba(47,216,112,0.14),transparent_60%)] shadow-raised">
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
@@ -187,7 +187,7 @@ export function AdminShell({
         <header
           className={cn(
             "sticky top-0 z-30 flex h-14 items-center gap-3 border-b px-4 transition-[background-color,border-color] duration-200 sm:px-6 print:hidden",
-            scrolled ? "border-zinc-200 bg-surface/90 backdrop-blur-md" : "border-transparent bg-zinc-100",
+            scrolled ? "border-zinc-200 bg-surface/85 backdrop-blur-md" : "border-transparent bg-transparent",
           )}
         >
           <button
@@ -199,7 +199,7 @@ export function AdminShell({
             <Menu className="size-5" />
           </button>
           <CompactTitle className="flex-1" titleClassName="text-zinc-950">
-            <p className="hidden truncate text-[13px] text-zinc-500 sm:block">
+            <p className="hidden truncate font-mono text-[11px] tracking-[0.08em] text-zinc-500 uppercase sm:block">
               {org.organizationName} <span className="text-zinc-300">/</span> {org.chapterName}
             </p>
           </CompactTitle>

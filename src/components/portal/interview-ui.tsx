@@ -3,7 +3,7 @@
 import { ArrowLeft, Copy, Link2, Radio, Video } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { createGuestLinkAction, endInterviewAction, openInterviewAction, revokeGuestLinkAction } from "@/actions/portal-interviews";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
@@ -11,12 +11,15 @@ import { Badge } from "@/components/ui/primitives";
 import { InterviewVideo, type InterviewSession } from "./interview-video";
 import { useRun } from "./use-run";
 
+/** The page address never changes while the page is open. */
+const subscribeToNothing = () => () => {};
+
 /** Create, copy, or revoke the candidate's no-account link. Any member can. */
 export function GuestLinkControls({ referralId, path: initialPath }: { referralId: string; path: string | null }) {
   const { run, pending } = useRun();
   const [path, setPath] = useState(initialPath);
-  const [origin, setOrigin] = useState("");
-  useEffect(() => setOrigin(window.location.origin), []);
+  // The site address, known only in the browser (empty while the page is drawn on the server).
+  const origin = useSyncExternalStore(subscribeToNothing, () => window.location.origin, () => "");
 
   async function copy() {
     if (!path) return;

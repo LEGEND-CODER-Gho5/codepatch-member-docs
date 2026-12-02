@@ -49,7 +49,7 @@ export function DirectoryBoard({ departments, currentMemberId }: { departments: 
     <div>
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <div className="relative w-full max-w-sm">
-          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-400" />
+          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-zinc-400" />
           <input
             ref={searchRef}
             type="search"
@@ -63,12 +63,12 @@ export function DirectoryBoard({ departments, currentMemberId }: { departments: 
             }}
             placeholder="Find a member by name or role"
             aria-label="Find a member"
-            className="h-9 w-full rounded-md border border-zinc-300 bg-surface pr-8 pl-9 text-[13.5px] shadow-[inset_0_1px_1px_rgba(0,0,0,0.03)] placeholder:text-zinc-400 focus:border-brand-500 focus:ring-3 focus:ring-brand-500/15 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+            className="h-10 w-full rounded-full border border-zinc-300 bg-surface/90 pr-9 pl-10 text-[13.5px] shadow-[inset_0_1px_1px_rgba(0,0,0,0.03)] placeholder:text-zinc-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/20 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
           />
           {!query && (
             <kbd
               aria-hidden
-              className="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 rounded border border-zinc-200 bg-zinc-50 px-1.5 text-[11px] leading-[18px] font-medium text-zinc-400 sm:block"
+              className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-md border border-zinc-200 bg-zinc-50 px-1.5 font-mono text-[11px] leading-[18px] font-medium text-zinc-400 sm:block"
             >
               /
             </kbd>
@@ -78,7 +78,7 @@ export function DirectoryBoard({ departments, currentMemberId }: { departments: 
               type="button"
               onClick={() => setQuery("")}
               aria-label="Clear search"
-              className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-zinc-400 hover:text-zinc-700"
+              className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-0.5 text-zinc-400 hover:text-zinc-700"
             >
               <X className="size-3.5" />
             </button>
@@ -92,7 +92,7 @@ export function DirectoryBoard({ departments, currentMemberId }: { departments: 
       </div>
 
       {departments.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-zinc-300 bg-surface px-6 py-12 text-center text-[13.5px] text-zinc-500">
+        <div className="rounded-2xl border border-dashed border-zinc-300 bg-surface/90 px-6 py-12 text-center text-[13.5px] text-zinc-500">
           No departments have been configured yet.
         </div>
       ) : (
@@ -102,19 +102,19 @@ export function DirectoryBoard({ departments, currentMemberId }: { departments: 
               key={department.id}
               aria-labelledby={`dept-${department.id}`}
               className={cn(
-                "flex flex-col rounded-lg border border-zinc-200 bg-surface shadow-panel",
+                "spot rise flex flex-col rounded-2xl border border-zinc-200 bg-surface/95 shadow-panel",
                 needle && department.visible.length === 0 && "opacity-60",
               )}
             >
               <header className="flex items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3">
                 <div className="min-w-0">
-                  <h2 id={`dept-${department.id}`} className="truncate text-[13.5px] font-semibold text-zinc-900">
+                  <h2 id={`dept-${department.id}`} className="truncate font-serif text-[16px] font-semibold tracking-[-0.01em] text-zinc-950 [font-variation-settings:'SOFT'_100]">
                     {department.name}
                   </h2>
                   {department.description && <p className="truncate text-[12px] text-zinc-500">{department.description}</p>}
                 </div>
                 <span
-                  className="tabular shrink-0 rounded-[4px] bg-zinc-100 px-1.5 py-px text-[12px] font-semibold text-zinc-600 ring-1 ring-zinc-200 ring-inset"
+                  className="tabular shrink-0 rounded-full bg-brand-50 px-2 py-px font-mono text-[11.5px] font-medium text-brand-700 ring-1 ring-brand-200 ring-inset"
                   title={`${department.members.length} active member${department.members.length === 1 ? "" : "s"}`}
                 >
                   {department.members.length}
@@ -130,11 +130,11 @@ export function DirectoryBoard({ departments, currentMemberId }: { departments: 
                     <li key={member.id}>
                       <Link
                         href={`/members/${member.id}/login`}
-                        className="group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-offset-[-2px]"
+                        className="group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-brand-50/60 focus-visible:bg-brand-50/60 focus-visible:outline-offset-[-2px]"
                       >
                         <Avatar name={member.fullName} />
                         <div className="min-w-0 flex-1">
-                          <p className="flex items-center gap-2 truncate text-[13.5px] font-medium text-zinc-900 group-hover:text-brand-800">
+                          <p className="flex items-center gap-2 truncate text-[13.5px] font-medium text-zinc-900 group-hover:text-brand-700">
                             {member.fullName}
                             {member.id === currentMemberId && <Badge tone="brand">You</Badge>}
                           </p>
@@ -144,7 +144,7 @@ export function DirectoryBoard({ departments, currentMemberId }: { departments: 
                             {department.name}
                           </p>
                         </div>
-                        <ChevronRight aria-hidden className="size-4 shrink-0 text-zinc-300 transition-colors group-hover:text-zinc-500" />
+                        <ChevronRight aria-hidden className="size-4 shrink-0 text-zinc-300 transition-[color,transform] group-hover:translate-x-0.5 group-hover:text-brand-500 motion-reduce:transition-none" />
                       </Link>
                     </li>
                   ))}

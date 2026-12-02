@@ -27,7 +27,8 @@ type Options = typeof PREFERENCE_OPTIONS;
 export type Preferences = { [K in keyof Options]: Options[K][number] } & { zone: string | null };
 
 export const DEFAULT_PREFERENCES: Preferences = {
-  theme: "system",
+  // Dark, like the Sprout2STEM website; Light and System are in Display & accessibility.
+  theme: "dark",
   contrast: "standard",
   text: "default",
   font: "standard",

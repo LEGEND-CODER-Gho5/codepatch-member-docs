@@ -8,7 +8,7 @@ type DisplayOptions = DisplayMediaStreamOptions & { preferCurrentTab?: boolean }
 
 /** Tells everyone in the call (through the video room's chat) that recording started or stopped. */
 function announce(text: string) {
-  window.dispatchEvent(new CustomEvent("klique:announce", { detail: text }));
+  window.dispatchEvent(new CustomEvent("sprout2stem:announce", { detail: text }));
 }
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;

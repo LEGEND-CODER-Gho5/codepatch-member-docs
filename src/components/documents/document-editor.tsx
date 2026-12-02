@@ -534,7 +534,7 @@ export function DocumentEditor({ record, member, org, actingAs }: Props) {
       />
 
       {/* ----------------------------- Interactive sheet ----------------------------- */}
-      <article className="relative rounded-md border border-zinc-200 bg-surface px-5 py-8 shadow-sheet sm:px-12 sm:py-12 print:hidden">
+      <article className="doc-sheet relative rounded-md border border-zinc-200 bg-surface px-5 py-8 shadow-sheet sm:px-12 sm:py-12 print:hidden">
         {record.verification && (
           <VerifiedStamp date={formatDateShort(record.verification.at)} className="absolute top-7 right-7 hidden sm:flex" />
         )}
@@ -1058,7 +1058,7 @@ function PrintableDocument({
   const savedRows = rows.filter((row) => !isBlank(row.values));
   if (kind === "contribution") {
     return (
-      <article className="hidden text-[11pt] leading-snug text-black print:block">
+      <article className="doc-sheet hidden text-[11pt] leading-snug text-black print:block">
         <p className="text-[22pt] leading-none font-bold">{PDF_TEXT.heading}</p>
         <h2 className="mt-4 text-[15pt] font-bold">{PDF_TEXT.memberDocumentation.title}</h2>
         <div className="mt-3">
@@ -1101,7 +1101,7 @@ function PrintableDocument({
 
   const padding = Math.max(0, 10 - savedRows.length);
   return (
-    <article className="hidden text-[11pt] leading-snug text-black print:block">
+    <article className="doc-sheet hidden text-[11pt] leading-snug text-black print:block">
       <p className="text-[22pt] leading-none">{PDF_TEXT.heading}</p>
       <h2 className="mt-4 text-[15pt]">{PDF_TEXT.volunteerHours.title}</h2>
       <div className="mt-3">

@@ -51,7 +51,7 @@ export function SeasonFlourish({ className }: { className?: string }) {
   );
 }
 
-/** A small round patch pinned to the corner of the "KS" mark, while the season shows. */
+/** A small round patch pinned to the corner of the sprout mark, while the season shows. */
 export function SeasonSticker() {
   const base =
     "absolute -top-[6px] -right-[6px] size-4 items-center justify-center rounded-full bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.14),0_1px_2px_rgba(0,0,0,0.25)]";

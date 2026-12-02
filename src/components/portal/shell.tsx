@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { cn } from "@/lib/cn";
+import { navPillStyles } from "@/components/floating-bar";
 
 const LINKS: { href: string; label: string; exact?: boolean; badge?: "messages" }[] = [
   { href: "/live", label: "Home", exact: true },
@@ -24,17 +24,11 @@ export function PortalNav({ unreadMessages = 0 }: { unreadMessages?: number }) {
       {LINKS.map((link) => {
         const active = link.exact ? pathname === link.href : pathname === link.href || pathname.startsWith(`${link.href}/`);
         return (
-          <Link
-            key={link.href}
-            href={link.href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "rounded-md px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors",
-              active ? "bg-white/10 text-white" : "text-zinc-400 hover:bg-white/5 hover:text-white",
-            )}
-          >
+          <Link key={link.href} href={link.href} aria-current={active ? "page" : undefined} className={navPillStyles(active)}>
             {link.label}
-            {link.badge === "messages" && unreadMessages > 0 && <span className="ml-1.5 rounded-full bg-amber-500 px-1.5 text-[10.5px] font-semibold text-white">{unreadMessages}</span>}
+            {link.badge === "messages" && unreadMessages > 0 && (
+              <span className="ml-1.5 rounded-full bg-sprout-lime px-1.5 text-[10.5px] font-semibold text-sprout-ink">{unreadMessages}</span>
+            )}
           </Link>
         );
       })}

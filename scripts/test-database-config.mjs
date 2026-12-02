@@ -251,7 +251,7 @@ await test("a CA certificate with verification turned off produces a warning", (
 });
 
 await test("a multi-line PEM in an env file loads through the scripts' env loader", () => {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "klique-env-"));
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "sprout2stem-env-"));
   try {
     fs.writeFileSync(
       path.join(folder, ".env.test"),
@@ -442,7 +442,7 @@ function findOpenssl() {
 }
 
 function createTestCertificates(openssl) {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "klique-tls-"));
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "sprout2stem-tls-"));
   const run = (args) => {
     const result = spawnSync(openssl, args, { cwd: folder, encoding: "utf8" });
     if (result.status !== 0) throw new Error(`openssl ${args[0]} failed: ${result.stderr}`);
@@ -450,7 +450,7 @@ function createTestCertificates(openssl) {
   try {
     fs.writeFileSync(
       path.join(folder, "ca.cnf"),
-      "[req]\nprompt = no\ndistinguished_name = dn\nx509_extensions = v3_ca\n[dn]\nCN = Klique Test CA\n" +
+      "[req]\nprompt = no\ndistinguished_name = dn\nx509_extensions = v3_ca\n[dn]\nCN = Sprout2STEM Test CA\n" +
         "[v3_ca]\nbasicConstraints = critical, CA:TRUE\nkeyUsage = critical, keyCertSign, cRLSign\nsubjectKeyIdentifier = hash\n",
     );
     fs.writeFileSync(path.join(folder, "server.cnf"), "[req]\nprompt = no\ndistinguished_name = dn\n[dn]\nCN = db-test\n");

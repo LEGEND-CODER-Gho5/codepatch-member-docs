@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
  * for dark mode). Decorative only.
  */
 
-const SHEEN_ID = "klique-winter-sheen";
+const SHEEN_ID = "sprout-winter-sheen";
 const SHEEN = `url(#${SHEEN_ID})`;
 
 function Snowflake({ size = 1 }: { size?: number }) {
